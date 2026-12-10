@@ -1,0 +1,57 @@
+{{define "content"}}
+{{template "grouphead" .}}
+<section class="catalog" data-catalog>
+  <div class="catalog-bar">
+    <div class="catalog-intro">
+      <h2 class="h2">{{.Doc.Title}}</h2>
+      <p class="lead">{{.Doc.Lead}}</p>
+    </div>
+    <a class="btn ghost" href="{{.Catalog.FullHref}}">Полные карточки</a>
+  </div>
+  {{if .DocNote}}<p class="note catalog-note">{{.DocNote}}</p>{{end}}
+
+  <div id="filters" class="filters" hidden></div>
+  <noscript><p class="note">Фильтр по персонажам включается вместе с JavaScript. Ниже — все отряды.</p></noscript>
+
+  <div id="empty" class="empty" hidden>
+    <p>Под этот фильтр не подходит ни один отряд.</p>
+    <button type="button" class="btn ghost" id="empty-reset">Сбросить фильтр</button>
+  </div>
+
+  {{- range $dd := .Catalog.DDs}}
+  <section class="dd" data-dd="{{$dd.Name}}" data-total="{{$dd.Total}}">
+    <div class="dd-head">
+      <h2>{{$dd.Name}}</h2>
+      <span class="dd-count" data-total-label="{{$dd.CountLabel}}">{{$dd.CountLabel}}</span>
+      <button class="dd-open" type="button" data-dd-open aria-label="Показать отряды «{{$dd.Name}}» списком">Списком</button>
+    </div>
+    <table class="teams">
+      <thead>
+        <tr><th scope="col">Отряд</th><th scope="col" class="num">DPS</th><th scope="col" class="num">Ротация</th></tr>
+      </thead>
+      <tbody>
+        {{- range $dd.Teams}}
+        <tr data-chars="{{.Chars}}">
+          <td class="team-label">{{.Label}}</td>
+          <td class="num dps"><b>{{.DPS}}</b><span class="meter"><i style="width:{{.Bar}}%"></i></span></td>
+          <td class="num rot">{{.Rot}}</td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </section>
+  {{- end}}
+
+  <p class="note">Оружие, артефакты и статы каждого отряда — на странице «Полные карточки».</p>
+</section>
+
+<dialog id="dd-dialog" class="dialog" aria-labelledby="dd-dialog-title">
+  <div class="dialog-head">
+    <h2 id="dd-dialog-title">Отряды</h2>
+    <button type="button" class="btn ghost sm" id="dd-dialog-close">Закрыть</button>
+  </div>
+  <div class="dialog-body" id="dd-dialog-body"></div>
+</dialog>
+
+<script type="application/json" id="chars-data">{{.Catalog.CharsJSON}}</script>
+{{end}}

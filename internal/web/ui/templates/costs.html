@@ -1,0 +1,27 @@
+{{define "content"}}
+{{template "grouphead" .}}
+<section class="doc">
+  <div class="doc-intro">
+    <h2 class="h2">{{.Doc.Title}}</h2>
+    <p class="lead">{{.Doc.Lead}}</p>
+  </div>
+  {{- if .Costs}}
+  <ul class="costs">
+    {{- range .Costs}}
+    <li>
+      <a class="cost-row" href="{{.Href}}">
+        <span class="cost-n">{{.Cost}} кост</span>
+        <span class="cost-meta">{{.Meta}}</span>
+        <span class="cost-cta" aria-hidden="true">Открыть</span>
+      </a>
+    </li>
+    {{- end}}
+  </ul>
+  {{- else}}
+  <div class="empty">
+    <p>Пока ни одного коста не выгружено.</p>
+    <p class="note">Страницы «инвест-N.html» появятся здесь автоматически.</p>
+  </div>
+  {{- end}}
+</section>
+{{end}}

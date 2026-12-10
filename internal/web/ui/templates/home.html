@@ -1,0 +1,25 @@
+{{define "content"}}
+<header class="masthead">
+  <h1>{{.SiteTitle}}</h1>
+  <p class="lead">{{.SiteTagline}}</p>
+</header>
+<ul class="groups">
+  {{- range .Groups}}
+  <li{{if not .Active}} class="is-off"{{end}}>
+    {{- if .Active}}
+    <a class="group-row" href="{{.Href}}">
+      <span class="group-name">{{.Name}}</span>
+      <span class="group-meta">{{.Meta}}</span>
+      <span class="group-cta" aria-hidden="true">Открыть</span>
+    </a>
+    {{- else}}
+    <div class="group-row">
+      <span class="group-name">{{.Name}}</span>
+      <span class="group-meta">{{.Meta}}</span>
+      <span class="tag">{{.Status}}</span>
+    </div>
+    {{- end}}
+  </li>
+  {{- end}}
+</ul>
+{{end}}

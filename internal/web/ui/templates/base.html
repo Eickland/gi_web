@@ -1,0 +1,47 @@
+{{define "base"}}<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}}</title>
+<meta name="description" content="{{.Description}}">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0f0f12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230f0f12'/%3E%3Cpath d='M16 5 27 16 16 27 5 16z' fill='none' stroke='%23e6d7a3' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/app.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<a class="skip" href="#main">К содержанию</a>
+<header class="top">
+  <div class="top-in wrap">
+    <a class="brand" href="/">{{.SiteTitle}}</a>
+    {{- if .Nav}}<nav class="top-nav" aria-label="Основная навигация"><a href="/">Все группы</a></nav>{{end}}
+  </div>
+</header>
+<main id="main" class="wrap">
+{{template "content" .}}
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <p class="foot-note">Неофициальный сайт. Данные — расчёты урона отрядов Genshin Impact.</p>
+  </div>
+</footer>
+<script src="/static/app.js" defer></script>
+</body>
+</html>{{end}}
+
+{{define "crumbs"}}<nav class="crumbs" aria-label="Хлебные крошки">
+{{- range $i, $c := .Crumbs}}{{if $i}}<span class="sep" aria-hidden="true">/</span>{{end}}{{if $c.Href}}<a href="{{$c.Href}}">{{$c.Name}}</a>{{else}}<span>{{$c.Name}}</span>{{end}}{{end -}}
+</nav>{{end}}
+
+{{define "tabs"}}{{if .Tabs}}<nav class="tabs" aria-label="Разделы группы">
+{{- range .Tabs}}<a class="tab{{if .Active}} is-active{{end}}{{if .Missing}} is-missing{{end}}" href="{{.Href}}"{{if .Active}} aria-current="page"{{end}}>{{.Title}}{{if .Missing}}<span class="tag">нет файла</span>{{end}}</a>{{end -}}
+</nav>{{end}}{{end}}
+
+{{define "grouphead"}}{{template "crumbs" .}}
+<header class="group-head">
+  <h1>{{.Group.Title}}</h1>
+  {{if .GroupMeta}}<p class="meta">{{.GroupMeta}}</p>{{end}}
+</header>
+{{template "tabs" .}}{{end}}

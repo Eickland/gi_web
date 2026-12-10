@@ -1,0 +1,9 @@
+{{define "content"}}
+{{template "crumbs" .}}
+<article class="soon">
+  <h1>{{.Group.Title}}</h1>
+  <p class="lead">{{.Group.Summary}}</p>
+  <p class="state">{{.Message}}</p>
+  <p><a class="btn ghost" href="/">Все группы</a></p>
+</article>
+{{end}}

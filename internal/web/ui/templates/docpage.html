@@ -1,0 +1,18 @@
+{{define "content"}}
+{{template "grouphead" .}}
+<article class="doc">
+  <div class="doc-intro">
+    <h2 class="h2">{{.Doc.Title}}</h2>
+    <p class="lead">{{.Doc.Lead}}</p>
+  </div>
+  <dl class="facts">
+    {{- range .DocMeta}}
+    <div><dt>{{.Name}}</dt><dd>{{.Value}}</dd></div>
+    {{- end}}
+  </dl>
+  <div class="actions">
+    <a class="btn" href="{{.DocHref}}">Открыть страницу</a>
+    {{if .DocNote}}<p class="note">{{.DocNote}}</p>{{end}}
+  </div>
+</article>
+{{end}}

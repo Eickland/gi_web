@@ -1,0 +1,9 @@
+{{define "content"}}
+{{template "crumbs" .}}
+<article class="error-page">
+  <p class="error-code">{{.Status}}</p>
+  <h1>{{.Message}}</h1>
+  <p class="lead">{{.Detail}}</p>
+  <p><a class="btn ghost" href="/">К группам</a></p>
+</article>
+{{end}}

@@ -1,0 +1,5 @@
+giweb
+giweb.exe
+content/*.html
+content/*.pdf
+.git

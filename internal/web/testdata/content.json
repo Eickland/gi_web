@@ -1,0 +1,53 @@
+{
+  "site": {
+    "title": "Тестовый сайт",
+    "tagline": "Проверка страниц."
+  },
+  "groups": [
+    {
+      "id": "stellar",
+      "name": "Звёздные",
+      "title": "Звёздные отряды",
+      "summary": "Отряды на звёздном рассеивании.",
+      "status": "active",
+      "docs": [
+        {
+          "id": "baseline",
+          "title": "Базовая линия",
+          "kind": "baseline",
+          "file": "baseline.html",
+          "lead": "Каждый отряд в бесплатной сборке."
+        },
+        {
+          "id": "rosters",
+          "title": "Ростеры",
+          "kind": "page",
+          "file": "rosters.html",
+          "lead": "Варианты оружия и созвездий."
+        },
+        {
+          "id": "invest",
+          "title": "Инвестиции",
+          "kind": "page",
+          "file": "invest.html",
+          "lead": "Порядок покупок."
+        },
+        {
+          "id": "cost",
+          "title": "На косте",
+          "kind": "costs",
+          "glob": "инвест-*.html",
+          "lead": "Лучшие составы на косте."
+        }
+      ]
+    },
+    {
+      "id": "lunar",
+      "name": "Лунные",
+      "title": "Лунные отряды",
+      "summary": "Отряды на лунных реакциях.",
+      "status": "soon",
+      "note": "Раздел появится, когда расчёты будут готовы."
+    }
+  ]
+}
