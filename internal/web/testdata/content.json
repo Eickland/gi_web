@@ -19,6 +19,19 @@
           "lead": "Каждый отряд в бесплатной сборке."
         },
         {
+          "id": "combat",
+          "title": "Боевая карточка",
+          "kind": "squad",
+          "file": "combat_cards.json",
+          "lead": "Один отряд крупно."
+        },
+        {
+          "id": "constructor",
+          "title": "Конструктор",
+          "kind": "constructor",
+          "lead": "Соберите отряд."
+        },
+        {
           "id": "rosters",
           "title": "Ростеры",
           "kind": "page",

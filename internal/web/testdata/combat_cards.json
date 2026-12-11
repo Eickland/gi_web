@@ -1,0 +1,95 @@
+{
+  "title": "Боевые карточки",
+  "generated": "2026-12-11T22:00:00+03:00",
+  "teams": [
+    {
+      "id": "alpha",
+      "name": "Отряд Альфа",
+      "dps": 123456.7,
+      "dpr": 987654.3,
+      "rotation_time": 12.5,
+      "rotation": "E Q CA",
+      "dd": "Тестовый боец",
+      "window": "на поле · Инструктор",
+      "window_common": true,
+      "characters": [
+        {
+          "name": "Тестовый боец",
+          "element": "electro",
+          "element_label": "Электро",
+          "role": "ДД",
+          "level": 90,
+          "constellation": 2,
+          "weapon": "Тестовый меч",
+          "refinement": 5,
+          "artifacts": ["Тестовый набор"],
+          "portrait": "",
+          "initials": "ТБ",
+          "damage": 800000,
+          "share": 0.81,
+          "buffs": 12,
+          "buff_list": ["Инструктор", "Знать 4ч"],
+          "buff_more": 10,
+          "window": "на поле · Инструктор",
+          "window_tags": ["instructor", "on_field"],
+          "stats": [
+            {"label": "АТК", "value": "1 234", "base": "1 000", "delta": "+234", "hint": "Атака"},
+            {"label": "Крит-вэлью", "value": "250,0%", "base": "150,0%", "delta": "+100,0%", "hint": ""}
+          ],
+          "all_stats": [
+            {"label": "АТК", "value": "1 234", "base": "1 000"},
+            {"label": "МС", "value": "400", "base": ""}
+          ],
+          "substats": {
+            "useful": 3,
+            "total": 4,
+            "dead": 1,
+            "items": [
+              {"label": "АТК%", "count": 1, "useful": true},
+              {"label": "МС", "count": 2, "useful": true},
+              {"label": "НР%", "count": 1, "useful": false}
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "beta",
+      "name": "Отряд Бета",
+      "dps": 100000,
+      "dpr": 800000,
+      "rotation_time": 8,
+      "rotation": "",
+      "dd": "Второй боец",
+      "window": "",
+      "window_common": false,
+      "characters": [
+        {
+          "name": "Второй боец",
+          "element": "cryo",
+          "element_label": "Крио",
+          "role": "саппорт",
+          "level": 90,
+          "constellation": 0,
+          "weapon": "Тестовый лук",
+          "refinement": 1,
+          "artifacts": ["Другой набор"],
+          "portrait": "",
+          "initials": "ВБ",
+          "damage": 800000,
+          "share": 1,
+          "buffs": 1,
+          "buff_list": ["Один бафф"],
+          "buff_more": 0,
+          "window": "вне поля",
+          "window_tags": ["off_field"],
+          "stats": [
+            {"label": "НР", "value": "5 000", "base": "5 000", "delta": "", "hint": ""}
+          ],
+          "all_stats": [],
+          "substats": {"useful": 0, "total": 0, "dead": 0, "items": []}
+        }
+      ]
+    }
+  ]
+}

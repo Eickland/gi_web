@@ -1,0 +1,96 @@
+{{define "content"}}
+{{template "grouphead" .}}
+<section class="constructor" data-constructor>
+  <div class="doc-intro">
+    <h2 class="h2">{{.Doc.Title}}</h2>
+    <p class="lead">{{.Doc.Lead}}</p>
+    <p class="note">Состав отряда фиксирован. Меняются созвездия, оружие, наборы артефактов и пресеты сабстатов; карточка пересчитывается тем же движком, что и остальные расчёты.</p>
+  </div>
+
+  {{with .Constructor}}
+  <div id="constructor-filters" class="filters" hidden></div>
+  <noscript><p class="note">Фильтр по персонажам включается вместе с JavaScript. В списке — все отряды.</p></noscript>
+
+  <form id="constructor-form" class="constructor-form" method="get">
+    <input type="hidden" name="old_team" value="{{.SelectedTeam}}">
+    <div class="constructor-bar">
+      <label for="constructor-team">Отряд</label>
+      <select id="constructor-team" name="team" onchange="this.form.submit()">
+        {{- range .Teams}}
+        <option value="{{.ID}}" data-chars="{{join .Characters "|"}}"{{if eq .ID $.Constructor.SelectedTeam}} selected{{end}}>{{if .ShortName}}{{.ShortName}}{{else}}{{.Name}}{{end}}</option>
+        {{- end}}
+      </select>
+      <noscript><button class="btn ghost sm" type="submit">Показать</button></noscript>
+      <span class="squad-count" id="constructor-count">{{.CountLabel}}</span>
+    </div>
+
+    {{with .Team}}
+    <div class="constructor-grid">
+      {{- range .Characters}}
+      <fieldset class="constructor-slot" data-element="{{.Element}}">
+        <legend>{{.Name}} <span class="el el-{{.Element}}">{{.ElementLabel}}</span></legend>
+
+        <label>Созвездие
+          <select name="c_{{.ID}}">
+            {{- range .Options.Constellations}}
+            <option value="{{.ID}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>
+            {{- end}}
+          </select>
+        </label>
+
+        <label>Оружие
+          <select name="w_{{.ID}}">
+            {{- range .Options.Weapons}}
+            <option value="{{.ID}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>
+            {{- end}}
+          </select>
+        </label>
+
+        <label>Артефакты
+          <select name="a_{{.ID}}">
+            {{- range .Options.Artifacts}}
+            <option value="{{.ID}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>
+            {{- end}}
+          </select>
+        </label>
+
+        <label>Пресет сабстатов
+          <select name="p_{{.ID}}">
+            {{- range .Options.Presets}}
+            <option value="{{.ID}}"{{if .Selected}} selected{{end}}{{if .Description}} title="{{.Description}}"{{end}}>{{.Label}}</option>
+            {{- end}}
+          </select>
+        </label>
+      </fieldset>
+      {{- end}}
+    </div>
+
+    <div class="constructor-actions">
+      <button class="btn" type="submit">Пересчитать</button>
+      <a class="btn ghost" href="?team={{.ID}}">Сбросить к базе</a>
+    </div>
+    {{end}}
+  </form>
+
+  <div id="constructor-empty" class="empty" hidden>
+    <p>Под этот фильтр не подходит ни один отряд.</p>
+    <a class="btn ghost sm" href="?team={{.SelectedTeam}}">Сбросить фильтр</a>
+  </div>
+
+  {{if .Error}}<div class="state constructor-error">{{.Error}}</div>{{end}}
+  {{if .Warnings}}
+  <div class="state constructor-warnings">
+    <p>При сборке применены правила отряда:</p>
+    <ul>{{range .Warnings}}<li>{{.}}</li>{{end}}</ul>
+  </div>
+  {{end}}
+
+  {{with .Card}}
+  <h2 class="h2 constructor-result">Боевая карточка</h2>
+  {{template "battlecard" .}}
+  {{end}}
+  <script type="application/json" id="constructor-chars-data">{{.CharsJSON}}</script>
+  {{end}}
+</section>
+<script src="/static/constructor.js" defer></script>
+{{end}}

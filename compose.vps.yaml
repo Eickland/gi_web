@@ -1,0 +1,102 @@
+# VPS-сборка: сайт + Python-воркер конструктора.
+# Публикуется только giweb на 127.0.0.1:8091 — снаружи его закрывает nginx.
+name: giweb-glupov
+
+services:
+  giweb:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: giweb:glupov
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8091:8080"
+    environment:
+      TZ: Europe/Moscow
+      GIWEB_WORKER: http://constructor:8091
+    volumes:
+      - ./content.json:/srv/content.json:ro
+      - ../gi_damage_project:/srv/content:ro
+    depends_on:
+      constructor:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 128
+    stop_grace_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  constructor:
+    build:
+      context: ../gi_damage_project
+      dockerfile: Dockerfile.worker
+    image: gi-constructor:glupov
+    restart: unless-stopped
+    command:
+      - python
+      - -m
+      - scripts.constructor_server
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8091"
+      - --max-concurrent
+      - "1"
+      - --compute-timeout
+      - "8"
+      - --cpu-seconds
+      - "10"
+      - --memory-mb
+      - "768"
+    environment:
+      TZ: Europe/Moscow
+      PYTHONUNBUFFERED: "1"
+      PYTHONIOENCODING: utf-8
+      PYTHONDONTWRITEBYTECODE: "1"
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    volumes:
+      # Карточки можно обновлять без пересборки образа.
+      - ../gi_damage_project/combat_cards.json:/srv/combat_cards.json:ro
+    expose:
+      - "8091"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    shm_size: 128m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 1g
+    cpus: 1.0
+    pids_limit: 128
+    stop_grace_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8091/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s

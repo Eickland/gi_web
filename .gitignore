@@ -2,3 +2,4 @@ giweb.exe
 giweb
 content/*.html
 content/*.pdf
+.md

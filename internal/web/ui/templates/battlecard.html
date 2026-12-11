@@ -1,0 +1,105 @@
+{{define "battlecard"}}
+<section class="battle-card" id="battle-card" aria-labelledby="battle-card-title">
+  <header class="bc-head">
+    <div class="bc-title">
+      <h3 id="battle-card-title">{{.Name}}</h3>
+      {{if .WindowCommon}}
+      <p class="bc-window"><span>Окно максимума баффов:</span> {{.Window}}</p>
+      {{else}}
+      <p class="bc-window">У персонажей разные окна максимума — они подписаны в карточках.</p>
+      {{end}}
+    </div>
+    <dl class="bc-totals">
+      <div><dt>DPS</dt><dd>{{numf .DPS}}</dd></div>
+      <div><dt>DPR</dt><dd>{{numf .DPR}}</dd></div>
+      <div><dt>Ротация</dt><dd>{{num1 .RotationTime}}&nbsp;с</dd></div>
+    </dl>
+  </header>
+
+  {{if .Rotation}}<p class="bc-rotation"><span>Ротация:</span> {{.Rotation}}</p>{{end}}
+
+  <div class="bc-units">
+    {{- range .Characters}}
+    <article class="bc-unit" data-element="{{.Element}}">
+      <header class="bc-unit-head">
+        <div class="bc-portrait">
+          {{- if .Portrait}}<img src="{{.Portrait}}" alt="{{.Name}}" width="72" height="72" loading="lazy">
+          {{- else}}<span class="bc-initials">{{.Initials}}</span>{{end}}
+        </div>
+        <div class="bc-unit-id">
+          <h4>{{.Name}}</h4>
+          <p class="bc-tags"><span class="el el-{{.Element}}">{{.ElementLabel}}</span><span class="bc-role">{{.Role}}</span></p>
+          <p class="bc-gear">C{{.Constellation}}{{if .Weapon}} · {{.Weapon}}{{if .Refinement}} R{{.Refinement}}{{end}}{{end}}</p>
+          {{if .Artifacts}}<p class="bc-gear">{{join .Artifacts " + "}}</p>{{end}}
+        </div>
+        <div class="bc-share" title="Доля в уроне отряда">
+          <b>{{pct .Share}}</b><span>урона</span>
+          <i style="width:{{pct .Share}}"></i>
+        </div>
+      </header>
+
+      {{if not $.WindowCommon}}
+      <p class="bc-unit-window">{{.Window}}</p>
+      {{end}}
+
+      <div class="bc-statwrap">
+        <table class="bc-stats">
+          <thead><tr><th scope="col">Стат</th><th scope="col">В бою</th><th scope="col">Бафф</th></tr></thead>
+          <tbody>
+            {{- range .Stats}}
+            <tr{{if .Hint}} title="{{.Hint}}"{{end}}>
+              <th scope="row">{{.Label}}</th>
+              <td class="v">{{.Value}}</td>
+              <td class="d">{{.Delta}}</td>
+            </tr>
+            {{- end}}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="bc-substats">
+        <div class="bc-sub-head">
+          <span>Полезные сабстаты</span>
+          <b>{{.Substats.Useful}} / {{.Substats.Total}}</b>
+        </div>
+        <div class="bc-bar" role="img" aria-label="Полезных сабстатов {{.Substats.UsefulPct}}%">
+          <i style="width:{{.Substats.UsefulPct}}%"></i>
+        </div>
+        <ul class="bc-chips">
+          {{- range .Substats.Items}}
+          <li class="chip-sub{{if not .Useful}} is-dead{{end}}">{{.Label}} <b>×{{.Count}}</b></li>
+          {{- end}}
+        </ul>
+        {{if .Substats.Dead}}<p class="bc-dead">Балласт: {{.Substats.Dead}} роллов.</p>{{end}}
+      </div>
+
+      <details class="bc-all">
+        <summary>Все статы ({{len .AllStats}})</summary>
+        <dl>
+          {{- range .AllStats}}
+          <div><dt>{{.Label}}</dt><dd>{{.Value}}{{if .Base}} <span class="bc-base">база {{.Base}}</span>{{end}}</dd></div>
+          {{- end}}
+        </dl>
+      </details>
+
+      {{if .Buffs}}
+      <details class="bc-buffs">
+        <summary>Баффы: {{.Buffs}}</summary>
+        <ul>
+          {{- range .BuffList}}<li>{{.}}</li>{{end}}
+          {{- if .BuffMore}}<li class="more">… и ещё {{.BuffMore}}</li>{{end}}
+        </ul>
+      </details>
+      {{end}}
+    </article>
+    {{- end}}
+  </div>
+
+  <p class="note bc-note">
+    «В бою» — статы в окне ротации, где на персонажа действует больше всего баффов.
+    КШ/КУ с «≈» восстановлены из крит-вэлью: КШ ограничен 100%, остаток уходит в КУ;
+    полезные сабстаты считаются по стандартному пресету артефактов, без главных статов.
+    Балласт — роллы, которые не усиливают урон или баффы этого персонажа.
+  </p>
+</section>
+{{end}}

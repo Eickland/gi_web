@@ -19,6 +19,8 @@ import (
 type Site struct {
 	Title   string `json:"title"`
 	Tagline string `json:"tagline"`
+	// Worker — адрес HTTP-микросервиса конструктора (gi_damage).
+	Worker string `json:"worker"`
 }
 
 // Config — описание групп отрядов и их страниц.
@@ -61,6 +63,12 @@ const (
 	kindBaseline = "baseline"
 	kindPage     = "page"
 	kindCosts    = "costs"
+	// kindSquad — боевая карточка отряда: один отряд крупно, из JSON,
+	// который готовит основной проект (scripts.render_combat_cards).
+	kindSquad = "squad"
+	// kindConstructor — конструктор отряда: опции берутся у Python-воркера,
+	// карточка собирается им же по выбранным оружию/сетам/созвездиям.
+	kindConstructor = "constructor"
 
 	statusActive  = "active"
 	statusSoon    = "soon"
@@ -94,6 +102,13 @@ func LoadConfig(path string) (*Config, error) {
 func (c *Config) normalize() {
 	c.Site.Title = strings.TrimSpace(c.Site.Title)
 	c.Site.Tagline = strings.TrimSpace(c.Site.Tagline)
+	c.Site.Worker = strings.TrimSpace(c.Site.Worker)
+	if env := strings.TrimSpace(os.Getenv("GIWEB_WORKER")); env != "" {
+		c.Site.Worker = env
+	}
+	if c.Site.Worker == "" {
+		c.Site.Worker = "http://127.0.0.1:8091"
+	}
 	for i := range c.Groups {
 		g := &c.Groups[i]
 		g.ID = strings.TrimSpace(g.ID)
@@ -157,10 +172,12 @@ func (c *Config) Validate() error {
 				return fmt.Errorf("группа %q: у страницы %q нет title", g.ID, d.ID)
 			}
 			switch d.Kind {
-			case kindBaseline, kindPage:
+			case kindBaseline, kindPage, kindSquad:
 				if d.File == "" {
 					return fmt.Errorf("группа %q, страница %q: нужен file", g.ID, d.ID)
 				}
+			case kindConstructor:
+				// Конструктор не читает готовый HTML-файл: данные у воркера.
 			case kindCosts:
 				if d.Glob == "" && len(d.Costs) == 0 {
 					return fmt.Errorf("группа %q, страница %q: нужен glob или costs", g.ID, d.ID)

@@ -29,12 +29,14 @@ type page struct {
 
 	Groups []groupLink
 
-	Catalog *catalog
-	Doc     *Doc
-	DocMeta []fact
-	DocHref string
-	DocNote string
-	Costs   []costLink
+	Catalog     *catalog
+	Doc         *Doc
+	DocMeta     []fact
+	DocHref     string
+	DocNote     string
+	Costs       []costLink
+	Squad       *squadView
+	Constructor *constructorView
 
 	Status  string
 	Message string
@@ -210,6 +212,19 @@ func (s *Server) renderDoc(w http.ResponseWriter, r *http.Request, g *Group, d *
 	case kindCosts:
 		p.Costs = s.costLinks(g, d)
 		s.render(w, r, "costs", p, http.StatusOK)
+	case kindSquad:
+		cards, err := s.squadFor(d)
+		if err != nil {
+			s.logger.Printf("карточки %s/%s: %v", g.ID, d.ID, err)
+			s.renderError(w, r, http.StatusInternalServerError, "Карточки не загружены",
+				"Не удалось прочитать файл боевых карточек. Проверьте JSON в конфиге.")
+			return
+		}
+		p.Squad = s.buildSquadView(cards, r.URL.Query().Get("team"),
+			r.URL.Query()["inc"], r.URL.Query()["exc"])
+		s.render(w, r, "squad", p, http.StatusOK)
+	case kindConstructor:
+		s.renderConstructor(w, r, g, d, p)
 	default:
 		path, err := s.docPath(d)
 		if err != nil {
@@ -287,6 +302,16 @@ func (s *Server) handleFull(w http.ResponseWriter, r *http.Request) {
 		if d.Kind == kindCosts {
 			s.renderError(w, r, http.StatusNotFound, "Страница не найдена",
 				"Для этой страницы нет единого файла — откройте один из костов.")
+			return
+		}
+		if d.Kind == kindSquad {
+			s.renderError(w, r, http.StatusNotFound, "Отдельного файла нет",
+				"Боевая карточка уже собрана на странице раздела; открывать её целиком не нужно.")
+			return
+		}
+		if d.Kind == kindConstructor {
+			s.renderError(w, r, http.StatusNotFound, "Отдельного файла нет",
+				"Конструктор собирает карточку на странице раздела.")
 			return
 		}
 		path, err := s.docPath(d)

@@ -1,0 +1,40 @@
+{{define "content"}}
+{{template "grouphead" .}}
+<article class="squad" data-squad>
+  <div class="doc-intro">
+    <h2 class="h2">{{.Doc.Title}}</h2>
+    <p class="lead">{{.Doc.Lead}}</p>
+    {{if .Squad.Generated}}<p class="note">Данные от {{.Squad.Generated}}.</p>{{end}}
+  </div>
+
+  {{with .Squad}}
+  <form id="squad-form" class="squad-picker" method="get"{{if not .Selected}} hidden{{end}}>
+    {{- range .Inc}}<input type="hidden" name="inc" value="{{.}}">{{end}}
+    {{- range .Exc}}<input type="hidden" name="exc" value="{{.}}">{{end}}
+    <label for="team-select">Отряд</label>
+    <select id="team-select" name="team" onchange="this.form.submit()">
+      {{- range .Teams}}
+      <option value="{{.ID}}" data-chars="{{.Chars}}"{{if .Selected}} selected{{end}}{{if not .Match}} hidden disabled{{end}}>{{.Name}}</option>
+      {{- end}}
+    </select>
+    <noscript><button class="btn ghost sm" type="submit">Показать</button></noscript>
+    <span class="squad-count" id="squad-count">{{.CountLabel}}</span>
+  </form>
+
+  <div id="squad-filters" class="filters" hidden></div>
+  <noscript><p class="note">Фильтр по персонажам включается вместе с JavaScript. В списке — все отряды.</p></noscript>
+
+  <div id="squad-empty" class="empty"{{if .Selected}} hidden{{end}}>
+    <p>Под этот фильтр не подходит ни один отряд.</p>
+    <a class="btn ghost sm" href="/g/{{$.Group.ID}}/{{$.Doc.ID}}">Сбросить фильтр</a>
+  </div>
+
+  {{with .Selected}}
+  {{template "battlecard" .}}
+  {{end}}
+
+  <script type="application/json" id="squad-chars-data">{{.CharsJSON}}</script>
+  {{end}}
+</article>
+<script src="/static/squad.js" defer></script>
+{{end}}

@@ -19,15 +19,17 @@ import (
 
 // Server — HTTP-сервер сайта.
 type Server struct {
-	cfg       *Config
-	root      string
-	logger    *log.Logger
-	mux       *http.ServeMux
-	tpl       map[string]*template.Template
-	static    http.Handler
-	docs      *docCache
-	baselines *baselineCache
-	started   time.Time
+	cfg         *Config
+	root        string
+	logger      *log.Logger
+	mux         *http.ServeMux
+	tpl         map[string]*template.Template
+	static      http.Handler
+	docs        *docCache
+	baselines   *baselineCache
+	squads      *squadCache
+	constructor *constructorClient
+	started     time.Time
 }
 
 // New собирает сервер: проверяет конфиг, раскрывает шаблоны коста,
@@ -49,13 +51,15 @@ func New(cfg *Config, contentRoot string, logger *log.Logger) (*Server, error) {
 	}
 
 	s := &Server{
-		cfg:       cfg,
-		root:      root,
-		logger:    logger,
-		tpl:       map[string]*template.Template{},
-		docs:      newDocCache(8),
-		baselines: &baselineCache{entries: map[string]*baselineEntry{}},
-		started:   time.Now(),
+		cfg:         cfg,
+		root:        root,
+		logger:      logger,
+		tpl:         map[string]*template.Template{},
+		docs:        newDocCache(8),
+		baselines:   &baselineCache{entries: map[string]*baselineEntry{}},
+		squads:      &squadCache{entries: map[string]*squadEntry{}},
+		constructor: newConstructorClient(cfg.Site.Worker),
+		started:     time.Now(),
 	}
 	if err := s.expandCosts(); err != nil {
 		return nil, err
@@ -76,9 +80,12 @@ func New(cfg *Config, contentRoot string, logger *log.Logger) (*Server, error) {
 }
 
 func loadTemplates() (map[string]*template.Template, error) {
-	pages := []string{"home", "baseline", "docpage", "costs", "soon", "error"}
+	pages := []string{"home", "baseline", "docpage", "costs", "squad", "constructor", "soon", "error"}
 	funcs := template.FuncMap{
 		"num":    formatNum,
+		"numf":   formatNumFloat,
+		"num1":   formatFloat1,
+		"pct":    formatPct,
 		"plural": plural,
 		"size":   formatSize,
 		"date":   formatTime,
@@ -87,7 +94,8 @@ func loadTemplates() (map[string]*template.Template, error) {
 	out := map[string]*template.Template{}
 	for _, name := range pages {
 		t, err := template.New("base").Funcs(funcs).ParseFS(ui,
-			"ui/templates/base.html", "ui/templates/"+name+".html")
+			"ui/templates/base.html", "ui/templates/battlecard.html",
+			"ui/templates/"+name+".html")
 		if err != nil {
 			return nil, fmt.Errorf("шаблон %s: %w", name, err)
 		}
@@ -298,6 +306,9 @@ func (s *Server) costPath(c *CostDoc) (string, error) {
 }
 
 func (s *Server) docAvailable(d *Doc) bool {
+	if d.Kind == kindConstructor {
+		return true
+	}
 	path, err := s.docPath(d)
 	if err != nil {
 		return false
@@ -425,6 +436,10 @@ func (s *Server) logStartup() {
 				}
 				continue
 			}
+			if d.Kind == kindConstructor {
+				s.logger.Printf("  %s: конструктор, воркер %s", d.ID, s.constructor.base)
+				continue
+			}
 			path, err := s.docPath(d)
 			if err != nil {
 				s.logger.Printf("  %s: %v", d.ID, err)
@@ -441,6 +456,13 @@ func (s *Server) logStartup() {
 					s.logger.Printf("  %s: сводка не разобрана: %v", d.ID, err)
 				} else {
 					s.logger.Printf("  %s: %d отрядов, %d ДД, %d персонажей", d.ID, b.Count, len(b.DDs), len(b.Chars))
+				}
+			}
+			if d.Kind == kindSquad {
+				if cards, err := s.squadFor(d); err != nil {
+					s.logger.Printf("  %s: карточки не разобраны: %v", d.ID, err)
+				} else {
+					s.logger.Printf("  %s: %d отряд(ов) в боевых карточках", d.ID, len(cards.Teams))
 				}
 			}
 		}

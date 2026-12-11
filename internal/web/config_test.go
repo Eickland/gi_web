@@ -38,6 +38,18 @@ func TestConfigValidate(t *testing.T) {
 	if err := base().Validate(); err != nil {
 		t.Fatalf("валидный конфиг отвергнут: %v", err)
 	}
+	squadCfg := base()
+	squadCfg.Groups[0].Docs[0].Kind = kindSquad
+	squadCfg.Groups[0].Docs[0].File = "combat.json"
+	if err := squadCfg.Validate(); err != nil {
+		t.Fatalf("валидный конфиг с squad отвергнут: %v", err)
+	}
+	constructorCfg := base()
+	constructorCfg.Groups[0].Docs[0].Kind = kindConstructor
+	constructorCfg.Groups[0].Docs[0].File = ""
+	if err := constructorCfg.Validate(); err != nil {
+		t.Fatalf("валидный конфиг с constructor отвергнут: %v", err)
+	}
 
 	cases := map[string]func(*Config){
 		"пустой title":       func(c *Config) { c.Site.Title = "" },
@@ -45,6 +57,7 @@ func TestConfigValidate(t *testing.T) {
 		"неизвестный статус": func(c *Config) { c.Groups[0].Status = "later" },
 		"дубль группы":       func(c *Config) { c.Groups = append(c.Groups, c.Groups[0]) },
 		"нет файла":          func(c *Config) { c.Groups[0].Docs[0].File = "" },
+		"нет файла squad":    func(c *Config) { c.Groups[0].Docs[0].Kind = kindSquad; c.Groups[0].Docs[0].File = "" },
 		"неизвестный kind":   func(c *Config) { c.Groups[0].Docs[0].Kind = "cards" },
 	}
 	for name, mutate := range cases {

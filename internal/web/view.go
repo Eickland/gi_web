@@ -1,6 +1,7 @@
 package web
 
 import (
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -38,6 +39,21 @@ func formatNum(n int) string {
 		return "-" + b.String()
 	}
 	return b.String()
+}
+
+// formatNumFloat округляет до целого и вставляет разряды: 2 901 875.
+func formatNumFloat(n float64) string {
+	return formatNum(int(math.Round(n)))
+}
+
+// formatPct — доля в проценты без дробной части: 0,47 -> «47%».
+func formatPct(x float64) string {
+	return strconv.Itoa(int(math.Round(x*100))) + "%"
+}
+
+// formatFloat1 — одно число после запятой: 21,5.
+func formatFloat1(x float64) string {
+	return strings.Replace(strconv.FormatFloat(x, 'f', 1, 64), ".", ",", 1)
 }
 
 // formatSize — размер файла по-русски: 16,6 МБ.

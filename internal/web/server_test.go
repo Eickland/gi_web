@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -66,6 +67,289 @@ func TestBaselineCatalog(t *testing.T) {
 	}
 	if strings.Contains(body, "&quot;name&quot;") {
 		t.Error("JSON персонажей экранирован как HTML")
+	}
+}
+
+func TestConstructorPage(t *testing.T) {
+	s := newConstructorServer(t)
+	rr := do(s, http.MethodGet, "/g/stellar/constructor", nil)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("код %d", rr.Code)
+	}
+	body := rr.Body.String()
+	for _, want := range []string{
+		"Конструктор", "Тестовый боец", "Созвездие", "Оружие",
+		"Артефакты", "Пресет сабстатов", "Пересчитать",
+		"Боевая карточка", "3 / 4", "Стандартный",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("на странице конструктора нет %q", want)
+		}
+	}
+}
+
+func TestConstructorQuerySelectsOptions(t *testing.T) {
+	s := newConstructorServer(t)
+	rr := do(s, http.MethodGet,
+		"/g/stellar/constructor?team=alpha&c_c0=2&w_c0=w1&a_c0=a1&p_c0=standard", nil)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("код %d", rr.Code)
+	}
+	body := rr.Body.String()
+	for _, want := range []string{
+		`value="2" selected`, `value="w1" selected`,
+		`value="a1" selected`, `value="standard" selected`,
+		"Отряд Альфа C2", "Тестовый боец",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("нет выбранного варианта %q", want)
+		}
+	}
+}
+
+func TestConstructorFilterMarkup(t *testing.T) {
+	s := newConstructorServer(t)
+	rr := do(s, http.MethodGet, "/g/stellar/constructor", nil)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("код %d", rr.Code)
+	}
+	body := rr.Body.String()
+	for _, want := range []string{
+		`id="constructor-filters"`, `id="constructor-chars-data"`,
+		`data-chars="Тестовый боец|Второй боец"`, `/static/constructor.js`,
+		`id="constructor-empty"`, `id="constructor-count"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("в разметке фильтра конструктора нет %q", want)
+		}
+	}
+}
+
+func newConstructorServer(t *testing.T) *Server {
+	t.Helper()
+	worker := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		switch r.URL.Path {
+		case "/catalog":
+			if r.URL.Query().Get("team") == "" {
+				_ = json.NewEncoder(w).Encode(map[string]any{
+					"teams": []map[string]any{
+						{"id": "alpha", "name": "Отряд Альфа", "short_name": "Альфа",
+							"characters": []string{"Тестовый боец", "Второй боец"}},
+						{"id": "beta", "name": "Отряд Бета", "short_name": "Бета",
+							"characters": []string{"Второй боец"}},
+					},
+				})
+				return
+			}
+			name := "Отряд Альфа"
+			if r.URL.Query().Get("team") == "beta" {
+				name = "Отряд Бета"
+			}
+			_ = json.NewEncoder(w).Encode(constructorTestTeam(name))
+		case "/card":
+			var request constructorRequest
+			_ = json.NewDecoder(r.Body).Decode(&request)
+			title := "Отряд Альфа"
+			if request.Characters["c0"].Constellation == "2" {
+				title = "Отряд Альфа C2"
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"card":     constructorTestCard(title),
+				"warnings": []string{},
+			})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(worker.Close)
+
+	cfg, err := LoadConfig("testdata/content.json")
+	if err != nil {
+		t.Fatalf("LoadConfig: %v", err)
+	}
+	cfg.Site.Worker = worker.URL
+	s, err := New(cfg, "testdata", log.New(io.Discard, "", 0))
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	return s
+}
+
+func constructorTestTeam(name string) map[string]any {
+	return map[string]any{
+		"id":   "alpha",
+		"name": name,
+		"characters": []any{map[string]any{
+			"id": "c0", "name": "Тестовый боец",
+			"element": "electro", "element_label": "Электро",
+			"options": map[string]any{
+				"constellations": []any{
+					map[string]string{"id": "0", "label": "C0"},
+					map[string]string{"id": "1", "label": "C1"},
+					map[string]string{"id": "2", "label": "C2"},
+				},
+				"weapons": []any{
+					map[string]string{"id": "w0", "label": "Меч"},
+					map[string]string{"id": "w1", "label": "Лук"},
+				},
+				"artifacts": []any{
+					map[string]string{"id": "a0", "label": "Набор"},
+					map[string]string{"id": "a1", "label": "Другой набор"},
+				},
+				"presets": []any{
+					map[string]string{"id": "standard", "label": "Стандартный"},
+					map[string]string{"id": "crit", "label": "Крит-максимум"},
+				},
+			},
+			"selected": map[string]string{
+				"constellation": "0", "weapon": "w0",
+				"artifacts": "a0", "preset": "standard",
+			},
+		}},
+	}
+}
+
+func constructorTestCard(name string) map[string]any {
+	return map[string]any{
+		"id": "alpha", "name": name, "short_name": "Тестовый боец",
+		"dps": 12345.0, "dpr": 67890.0, "rotation_time": 5.5,
+		"window_common": true, "window": "на поле",
+		"characters": []any{map[string]any{
+			"name": "Тестовый боец", "element": "electro",
+			"element_label": "Электро", "role": "ДД",
+			"constellation": 0, "weapon": "Меч", "refinement": 1,
+			"artifacts": []string{"Набор"}, "share": 0.5, "damage": 6000.0,
+			"buffs": 2, "buff_list": []string{"Бафф"},
+			"window": "на поле",
+			"stats": []any{map[string]string{
+				"label": "АТК", "value": "1 234", "base": "1 000", "delta": "+234",
+			}},
+			"all_stats": []any{},
+			"substats": map[string]any{
+				"useful": 3, "total": 4, "dead": 1,
+				"items": []any{map[string]any{
+					"label": "Крит", "count": 3, "useful": true,
+				}},
+			},
+		}},
+	}
+}
+
+func TestSquadPage(t *testing.T) {
+	s := newTestServer(t)
+	rr := do(s, http.MethodGet, "/g/stellar/combat", nil)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("код %d", rr.Code)
+	}
+	body := rr.Body.String()
+	for _, want := range []string{
+		"Боевая карточка", "Отряд Альфа", "Тестовый боец", "Электро",
+		"Полезные сабстаты", "3 / 4", "1 234", "Балласт: 1",
+		"Все статы (2)", "Баффы: 12", "DPS",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("на боевой карточке нет %q", want)
+		}
+	}
+	if !strings.Contains(body, `value="alpha" data-chars="Тестовый боец" selected`) {
+		t.Error("первый отряд не выбран по умолчанию")
+	}
+}
+
+func TestSquadTeamQuery(t *testing.T) {
+	s := newTestServer(t)
+	rr := do(s, http.MethodGet, "/g/stellar/combat?team=beta", nil)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("код %d", rr.Code)
+	}
+	body := rr.Body.String()
+	if !strings.Contains(body, "Отряд Бета") {
+		t.Error("выбранный отряд не показан")
+	}
+	if !strings.Contains(body, `value="beta" data-chars="Второй боец" selected`) {
+		t.Error("отряд из ?team= не выбран")
+	}
+	if strings.Contains(body, "Отряд Альфа</h3>") {
+		t.Error("показаны два отряда одновременно")
+	}
+}
+
+func TestSquadFilterSelectsTeam(t *testing.T) {
+	s := newTestServer(t)
+	rr := do(s, http.MethodGet, "/g/stellar/combat?inc="+url.QueryEscape("Второй боец"), nil)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("код %d", rr.Code)
+	}
+	body := rr.Body.String()
+	if !strings.Contains(body, "Отряд Бета") {
+		t.Error("фильтр не выбрал отряд с нужным персонажем")
+	}
+	if !strings.Contains(body, `value="beta" data-chars="Второй боец" selected`) {
+		t.Error("отряд beta не выбран после фильтра")
+	}
+	if strings.Contains(body, `value="alpha" data-chars="Тестовый боец" selected`) {
+		t.Error("отряд alpha остался выбранным")
+	}
+}
+
+func TestSquadFilterEmpty(t *testing.T) {
+	s := newTestServer(t)
+	rr := do(s, http.MethodGet, "/g/stellar/combat?inc="+url.QueryEscape("Тестовый боец")+
+		"&inc="+url.QueryEscape("Второй боец"), nil)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("код %d", rr.Code)
+	}
+	body := rr.Body.String()
+	if !strings.Contains(body, "Под этот фильтр не подходит ни один отряд") {
+		t.Error("нет сообщения о пустом фильтре")
+	}
+	if strings.Contains(body, `id="battle-card"`) {
+		t.Error("карточка показана при пустом фильтре")
+	}
+	if !strings.Contains(body, `id="squad-chars-data"`) {
+		t.Error("нет данных для чипов фильтра")
+	}
+}
+
+func TestSquadFilterUnknownNameIgnored(t *testing.T) {
+	s := newTestServer(t)
+	rr := do(s, http.MethodGet, "/g/stellar/combat?inc="+url.QueryEscape("Нет такого"), nil)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("код %d", rr.Code)
+	}
+	body := rr.Body.String()
+	if !strings.Contains(body, "Отряд Альфа") {
+		t.Error("неизвестный фильтр не был проигнорирован")
+	}
+	if !strings.Contains(body, `value="alpha" data-chars="Тестовый боец" selected`) {
+		t.Error("после неизвестного фильтра не выбран первый отряд")
+	}
+}
+
+func TestSquadFilterChipsJSON(t *testing.T) {
+	s := newTestServer(t)
+	rr := do(s, http.MethodGet, "/g/stellar/combat", nil)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("код %d", rr.Code)
+	}
+	body := rr.Body.String()
+	for _, want := range []string{
+		`id="squad-chars-data"`, `"name":"Тестовый боец"`,
+		`"name":"Второй боец"`, `id="squad-filters"`, `id="squad-form"`,
+		`data-chars="Тестовый боец"`, `/static/squad.js`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("в разметке фильтра нет %q", want)
+		}
+	}
+}
+
+func TestSquadFullUnavailable(t *testing.T) {
+	s := newTestServer(t)
+	rr := do(s, http.MethodGet, "/g/stellar/combat/full", nil)
+	if rr.Code != http.StatusNotFound {
+		t.Fatalf("код %d, want 404", rr.Code)
 	}
 }
 
