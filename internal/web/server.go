@@ -29,6 +29,7 @@ type Server struct {
 	baselines   *baselineCache
 	squads      *squadCache
 	constructor *constructorClient
+	metrics     *metrics
 	started     time.Time
 }
 
@@ -59,6 +60,7 @@ func New(cfg *Config, contentRoot string, logger *log.Logger) (*Server, error) {
 		baselines:   &baselineCache{entries: map[string]*baselineEntry{}},
 		squads:      &squadCache{entries: map[string]*squadEntry{}},
 		constructor: newConstructorClient(cfg.Site.Worker),
+		metrics:     newMetrics(),
 		started:     time.Now(),
 	}
 	if err := s.expandCosts(); err != nil {
@@ -111,6 +113,7 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /g/{group}/{doc}", s.handleSection)
 	m.HandleFunc("GET /g/{group}/{doc}/full", s.handleFull)
 	m.HandleFunc("GET /healthz", s.handleHealth)
+	m.HandleFunc("GET /metrics", s.handleMetrics)
 	m.HandleFunc("GET /static/", s.handleStatic)
 	m.HandleFunc("/", s.handleCatchAll)
 	s.mux = m
@@ -201,8 +204,11 @@ func (s *Server) accessLog(next http.Handler) http.Handler {
 		start := time.Now()
 		sw := &statusWriter{ResponseWriter: w}
 		next.ServeHTTP(sw, r)
-		s.logger.Printf("%s %s → %d (%d Б, %s)", r.Method, r.URL.RequestURI(), sw.status,
-			sw.bytes, time.Since(start).Round(time.Millisecond))
+		s.metrics.observe(r, sw.status, time.Since(start))
+		if r.URL.Path != "/metrics" {
+			s.logger.Printf("%s %s → %d (%d Б, %s)", r.Method, r.URL.RequestURI(), sw.status,
+				sw.bytes, time.Since(start).Round(time.Millisecond))
+		}
 	})
 }
 

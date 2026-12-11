@@ -70,6 +70,31 @@ func TestBaselineCatalog(t *testing.T) {
 	}
 }
 
+func TestMetrics(t *testing.T) {
+	s := newTestServer(t)
+	if rr := do(s, http.MethodGet, "/", map[string]string{"X-Real-IP": "203.0.113.7"}); rr.Code != http.StatusOK {
+		t.Fatalf("главная: код %d", rr.Code)
+	}
+	rr := do(s, http.MethodGet, "/metrics", nil)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("metrics: код %d", rr.Code)
+	}
+	body := rr.Body.String()
+	for _, want := range []string{
+		"giweb_http_requests_total", `giweb_http_requests_total{method="GET",status="200"}`,
+		`giweb_page_views_total{path="/"}`, "giweb_unique_ips{date=",
+		"giweb_unique_ips_total 1", "giweb_visits_total 1",
+		"giweb_request_duration_seconds_bucket", "giweb_uptime_seconds",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("в /metrics нет %q", want)
+		}
+	}
+	if !strings.Contains(rr.Header().Get("Content-Type"), "text/plain") {
+		t.Errorf("Content-Type = %q", rr.Header().Get("Content-Type"))
+	}
+}
+
 func TestConstructorPage(t *testing.T) {
 	s := newConstructorServer(t)
 	rr := do(s, http.MethodGet, "/g/stellar/constructor", nil)

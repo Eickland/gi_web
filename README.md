@@ -120,6 +120,7 @@ go run . -content "C:\Users\Kirill\gi_damage_project"
 | `/g/stellar/baseline/full` | готовая страница проекта как есть + кнопка возврата |
 | `/g/stellar/cost-5`, `/g/stellar/cost-5/full` | страница коста 5 |
 | `/healthz` | состояние сервера и доступность страниц |
+| `/metrics` | метрики Prometheus (наружу закрыты nginx) |
 | `/static/…` | CSS и JS из бинарника |
 
 ## Данные
@@ -179,6 +180,8 @@ docker compose up -d
 Для нового домена `glupov.tech` есть отдельная сборка с лимитами и nginx:
 [deploy/README.md](deploy/README.md), [compose.vps.yaml](compose.vps.yaml).
 Она публикует только `127.0.0.1:8091` и не трогает занятые 8080/8090.
+В этой же сборке поднимаются Prometheus, Loki/Promtail, node-exporter и
+Grafana; дашборд доступен по `/grafana/` после логина.
 
 `compose.yaml` слушает `127.0.0.1:8090`, чтобы не задеть уже работающие
 контейнеры, и монтирует `content.json` и `content/` только на чтение. Домен

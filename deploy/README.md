@@ -55,7 +55,41 @@ sudo nginx -t && sudo systemctl reload nginx
 
 Проверка: `https://glupov.tech/healthz`.
 
-## 4. Ограничения от наплыва
+## 4. Мониторинг
+
+В `compose.vps.yaml` поднимаются:
+
+- `prometheus` — метрики сайта, конструктора и node-exporter (30 дней);
+- `loki` + `promtail` — логи контейнеров и nginx (14 дней);
+- `grafana` — дашборд `GIWeb — посещения и вычисления`;
+- `node-exporter` — CPU, память, диск хоста.
+
+Grafana доступна по адресу `https://glupov.tech/grafana/`. Перед первым
+запуском задайте пароль администратора:
+
+```bash
+cd /opt/gi/gi_web
+cp .env.example .env
+# отредактируйте .env — задайте GRAFANA_ADMIN_PASSWORD
+docker compose -f compose.vps.yaml up -d
+```
+
+Если `.env` не задан, используется временный пароль `change-me-now` —
+обязательно смените его.
+
+Метрики сайта: `giweb_http_requests_total`, `giweb_page_views_total`,
+`giweb_unique_ips{date=...}`, `giweb_unique_ips_today`,
+`giweb_unique_ips_total`, `giweb_request_duration_seconds`.
+IP-адреса не хранятся в открытом виде: для подсчёта уникальных используется
+SHA-256-хеш. Метрики конструктора: `constructor_requests_total{result=...}`,
+`constructor_compute_duration_seconds`, `constructor_cache_hits_total`,
+`constructor_teams`.
+
+Promtail читает Docker-логи через `/var/run/docker.sock` и access-логи
+nginx из `/var/log/nginx`. Если не нужны логи, уберите `promtail` и `loki`
+из compose и панель логов из дашборда.
+
+## 5. Ограничения от наплыва
 
 | Уровень | Ограничение |
 |---|---|
@@ -73,7 +107,7 @@ sudo nginx -t && sudo systemctl reload nginx
 Если VPS слабее/сильнее — правьте `mem_limit`, `cpus` и аргументы
 `--max-concurrent`, `--compute-timeout` в `compose.vps.yaml`.
 
-## 5. Обновления
+## 6. Обновления
 
 Карточки:
 

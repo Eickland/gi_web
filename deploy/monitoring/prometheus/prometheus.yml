@@ -1,0 +1,19 @@
+global:
+  scrape_interval: 15s
+  scrape_timeout: 5s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: giweb
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["giweb:8080"]
+
+  - job_name: constructor
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["constructor:8091"]
+
+  - job_name: node
+    static_configs:
+      - targets: ["node-exporter:9100"]
