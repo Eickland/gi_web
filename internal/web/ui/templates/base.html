@@ -36,7 +36,7 @@
 </nav>{{end}}
 
 {{define "tabs"}}{{if .Tabs}}<nav class="tabs" aria-label="Разделы группы">
-{{- range .Tabs}}<a class="tab{{if .Active}} is-active{{end}}{{if .Missing}} is-missing{{end}}" href="{{.Href}}"{{if .Active}} aria-current="page"{{end}}>{{.Title}}{{if .Missing}}<span class="tag">нет файла</span>{{end}}</a>{{end -}}
+{{- range .Tabs}}<a class="tab{{if .Active}} is-active{{end}}{{if .Missing}} is-missing{{end}}" href="{{.Href}}"{{if .Active}} aria-current="page"{{end}}>{{.Title}}{{if .Missing}}<span class="tag">{{if eq .Status "soon"}}скоро{{else if eq .Status "planned"}}в планах{{else}}нет файла{{end}}</span>{{end}}</a>{{end -}}
 </nav>{{end}}{{end}}
 
 {{define "grouphead"}}{{template "crumbs" .}}

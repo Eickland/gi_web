@@ -54,6 +54,7 @@ type tab struct {
 	Href    string
 	Active  bool
 	Missing bool
+	Status  string
 }
 
 type groupLink struct {
@@ -193,6 +194,12 @@ func (s *Server) renderDoc(w http.ResponseWriter, r *http.Request, g *Group, d *
 	p.Description = d.Lead
 	p.Doc = d
 
+	if d.Status != statusActive {
+		p.Message = "Раздел готовится. Пока доступна только базовая линия."
+		s.render(w, r, "soon", p, http.StatusOK)
+		return
+	}
+
 	switch d.Kind {
 	case kindBaseline:
 		b, err := s.baselineFor(d)
@@ -299,6 +306,11 @@ func (s *Server) handleFull(w http.ResponseWriter, r *http.Request) {
 	}
 	id := r.PathValue("doc")
 	if d := g.Doc(id); d != nil {
+		if d.Status != statusActive {
+			s.renderError(w, r, http.StatusNotFound, "Раздел готовится",
+				"Эта страница пока недоступна. Откройте раздел группы.")
+			return
+		}
 		if d.Kind == kindCosts {
 			s.renderError(w, r, http.StatusNotFound, "Страница не найдена",
 				"Для этой страницы нет единого файла — откройте один из костов.")
@@ -395,8 +407,11 @@ func (s *Server) tabs(g *Group, active string) []tab {
 			Title:  d.Title,
 			Href:   "/g/" + g.ID + "/" + d.ID,
 			Active: d.ID == active,
+			Status: d.Status,
 		}
-		if d.Kind != kindCosts {
+		if d.Kind == kindCosts {
+			t.Missing = d.Status != statusActive || len(d.Costs) == 0
+		} else {
 			t.Missing = !s.docAvailable(d)
 		}
 		out = append(out, t)

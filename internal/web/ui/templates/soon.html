@@ -1,9 +1,10 @@
 {{define "content"}}
 {{template "crumbs" .}}
+{{if .Tabs}}{{template "tabs" .}}{{end}}
 <article class="soon">
-  <h1>{{.Group.Title}}</h1>
+  <h1>{{if .Doc}}{{.Doc.Title}}{{else}}{{.Group.Title}}{{end}}</h1>
   <p class="lead">{{.Group.Summary}}</p>
   <p class="state">{{.Message}}</p>
-  <p><a class="btn ghost" href="/">Все группы</a></p>
+  <p>{{if .Doc}}<a class="btn ghost" href="/g/{{.Group.ID}}">К базовой линии группы</a>{{else}}<a class="btn ghost" href="/">Все группы</a>{{end}}</p>
 </article>
 {{end}}

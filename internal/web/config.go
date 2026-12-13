@@ -42,13 +42,14 @@ type Group struct {
 
 // Doc — страница группы: базовая линия, ростеры, инвест, кост.
 type Doc struct {
-	ID    string     `json:"id"`
-	Title string     `json:"title"`
-	Kind  string     `json:"kind"` // baseline | page | costs
-	File  string     `json:"file"`
-	Glob  string     `json:"glob"`
-	Lead  string     `json:"lead"`
-	Costs []*CostDoc `json:"costs"`
+	ID     string     `json:"id"`
+	Title  string     `json:"title"`
+	Kind   string     `json:"kind"`   // baseline | page | costs | squad | constructor
+	Status string     `json:"status"` // active | soon | planned
+	File   string     `json:"file"`
+	Glob   string     `json:"glob"`
+	Lead   string     `json:"lead"`
+	Costs  []*CostDoc `json:"costs"`
 }
 
 // CostDoc — страница «отряды на N кост». ID собирается из номера коста.
@@ -122,6 +123,10 @@ func (c *Config) normalize() {
 			if d.Kind == "" {
 				d.Kind = kindPage
 			}
+			d.Status = strings.TrimSpace(d.Status)
+			if d.Status == "" {
+				d.Status = statusActive
+			}
 			d.File = strings.TrimSpace(d.File)
 			d.Glob = strings.TrimSpace(d.Glob)
 			for _, cost := range d.Costs {
@@ -168,22 +173,30 @@ func (c *Config) Validate() error {
 				return fmt.Errorf("группа %q: страница %q указана дважды", g.ID, d.ID)
 			}
 			seenDocs[d.ID] = true
+			if d.Status == "" {
+				d.Status = statusActive
+			}
 			if d.Title == "" {
 				return fmt.Errorf("группа %q: у страницы %q нет title", g.ID, d.ID)
 			}
 			switch d.Kind {
 			case kindBaseline, kindPage, kindSquad:
-				if d.File == "" {
+				if d.Status == statusActive && d.File == "" {
 					return fmt.Errorf("группа %q, страница %q: нужен file", g.ID, d.ID)
 				}
 			case kindConstructor:
 				// Конструктор не читает готовый HTML-файл: данные у воркера.
 			case kindCosts:
-				if d.Glob == "" && len(d.Costs) == 0 {
+				if d.Status == statusActive && d.Glob == "" && len(d.Costs) == 0 {
 					return fmt.Errorf("группа %q, страница %q: нужен glob или costs", g.ID, d.ID)
 				}
 			default:
 				return fmt.Errorf("группа %q, страница %q: неизвестный kind %q", g.ID, d.ID, d.Kind)
+			}
+			switch d.Status {
+			case statusActive, statusSoon, statusPlanned:
+			default:
+				return fmt.Errorf("группа %q, страница %q: неизвестный status %q", g.ID, d.ID, d.Status)
 			}
 			for _, cost := range d.Costs {
 				if cost.Cost < 0 {

@@ -33,6 +33,7 @@ services:
       TZ: Europe/Moscow
     volumes:
       - ../gi_damage_project/combat_cards.json:/srv/combat_cards.json:ro
+      - ../gi_damage_project/liyue_combat_cards.json:/srv/liyue_combat_cards.json:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8091/health')"]
       interval: 30s

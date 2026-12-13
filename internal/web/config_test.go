@@ -50,11 +50,19 @@ func TestConfigValidate(t *testing.T) {
 	if err := constructorCfg.Validate(); err != nil {
 		t.Fatalf("валидный конфиг с constructor отвергнут: %v", err)
 	}
+	soonCfg := base()
+	soonCfg.Groups[0].Docs[0].Kind = kindPage
+	soonCfg.Groups[0].Docs[0].Status = statusSoon
+	soonCfg.Groups[0].Docs[0].File = ""
+	if err := soonCfg.Validate(); err != nil {
+		t.Fatalf("конфиг с готовящейся страницей без файла отвергнут: %v", err)
+	}
 
 	cases := map[string]func(*Config){
 		"пустой title":       func(c *Config) { c.Site.Title = "" },
 		"плохой id":          func(c *Config) { c.Groups[0].ID = "Звёздные" },
 		"неизвестный статус": func(c *Config) { c.Groups[0].Status = "later" },
+		"статус страницы":    func(c *Config) { c.Groups[0].Docs[0].Status = "later" },
 		"дубль группы":       func(c *Config) { c.Groups = append(c.Groups, c.Groups[0]) },
 		"нет файла":          func(c *Config) { c.Groups[0].Docs[0].File = "" },
 		"нет файла squad":    func(c *Config) { c.Groups[0].Docs[0].Kind = kindSquad; c.Groups[0].Docs[0].File = "" },
@@ -86,6 +94,9 @@ func TestConfigDefaults(t *testing.T) {
 	}
 	if cfg.Groups[0].Docs[0].Kind != kindPage {
 		t.Errorf("kind по умолчанию = %q", cfg.Groups[0].Docs[0].Kind)
+	}
+	if cfg.Groups[0].Docs[0].Status != statusActive {
+		t.Errorf("status страницы по умолчанию = %q", cfg.Groups[0].Docs[0].Status)
 	}
 }
 

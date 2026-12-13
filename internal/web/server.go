@@ -312,6 +312,9 @@ func (s *Server) costPath(c *CostDoc) (string, error) {
 }
 
 func (s *Server) docAvailable(d *Doc) bool {
+	if d.Status != statusActive {
+		return false
+	}
 	if d.Kind == kindConstructor {
 		return true
 	}
@@ -435,6 +438,10 @@ func (s *Server) logStartup() {
 		g := &s.cfg.Groups[gi]
 		s.logger.Printf("группа %s (%s), status=%s", g.ID, g.Name, g.Status)
 		for _, d := range g.Docs {
+			if d.Status != statusActive {
+				s.logger.Printf("  %s: статус %s, файл не требуется", d.ID, d.Status)
+				continue
+			}
 			if d.Kind == kindCosts {
 				s.logger.Printf("  %s: страниц коста — %d", d.ID, len(d.Costs))
 				for _, c := range d.Costs {

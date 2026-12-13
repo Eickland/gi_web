@@ -70,6 +70,34 @@ func TestBaselineCatalog(t *testing.T) {
 	}
 }
 
+func TestSoonDoc(t *testing.T) {
+	cfg := &Config{
+		Site: Site{Title: "Тест"},
+		Groups: []Group{{
+			ID: "liyue", Name: "Ли Юэ", Title: "Ли Юэ", Status: statusActive,
+			Docs: []*Doc{
+				{ID: "baseline", Title: "База", Kind: kindBaseline, File: "baseline.html"},
+				{ID: "combat", Title: "Бой", Kind: kindSquad,
+					Status: statusSoon, File: "missing.json"},
+			},
+		}},
+	}
+	s, err := New(cfg, "testdata", log.New(io.Discard, "", 0))
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	rr := do(s, http.MethodGet, "/g/liyue/combat", nil)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("код %d", rr.Code)
+	}
+	body := rr.Body.String()
+	for _, want := range []string{"Бой", "Раздел готовится", "скоро", "class=\"tabs\""} {
+		if !strings.Contains(body, want) {
+			t.Errorf("на странице готовящегося раздела нет %q", want)
+		}
+	}
+}
+
 func TestMetrics(t *testing.T) {
 	s := newTestServer(t)
 	if rr := do(s, http.MethodGet, "/", map[string]string{"X-Real-IP": "203.0.113.7"}); rr.Code != http.StatusOK {

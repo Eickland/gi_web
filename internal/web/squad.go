@@ -33,6 +33,8 @@ type CombatTeam struct {
 	DD           string             `json:"dd"`
 	Window       string             `json:"window"`
 	WindowCommon bool               `json:"window_common"`
+	Factions     map[string]int     `json:"factions"`
+	Resonances   []string           `json:"resonances"`
 	Characters   []*CombatCharacter `json:"characters"`
 }
 
@@ -41,6 +43,7 @@ type CombatCharacter struct {
 	Name          string         `json:"name"`
 	Element       string         `json:"element"`
 	ElementLabel  string         `json:"element_label"`
+	Faction       string         `json:"faction"`
 	Role          string         `json:"role"`
 	Level         int            `json:"level"`
 	Constellation int            `json:"constellation"`

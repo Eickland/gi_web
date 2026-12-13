@@ -7,9 +7,10 @@
 
 ## Что уже есть
 
-- Разделение отрядов на группы: **Звёздные** (работает), **Лунные** (готовится),
-  **Другие** (в планах).
-- Внутри группы — пять разделов:
+- Разделение отрядов на группы: **Звёздные** (работает), **Ли Юэ**
+  (базовая линия, боевые карточки, ростеры, конструктор), **Лунные**
+  (готовится), **Другие** (в планах).
+- Внутри группы — шесть разделов:
   - **Базовая линия** — разобранная сводка: ДД, отряды, DPS, ротация;
   - **Боевая карточка** — один отряд крупно: статы каждого персонажа в окне
     с максимумом баффов и полезные сабстаты артефактов;
@@ -73,7 +74,7 @@ go run . -content "C:\Users\Kirill\gi_damage_project"
         {
           "id": "baseline",        // URL: /g/stellar/baseline
           "title": "Базовая линия",
-          "kind": "baseline",      // baseline | page | costs
+          "kind": "baseline",      // baseline | page | costs | squad | constructor
           "file": "звездные команды v3.html",
           "lead": "…"
         },
@@ -90,6 +91,9 @@ go run . -content "C:\Users\Kirill\gi_damage_project"
 }
 ```
 
+- `status` страницы: `active | soon | planned`. Для `soon`/`planned`
+  файл можно не указывать — вкладка покажет «скоро», а страница раздела
+  будет заглушкой.
 - `baseline` — страница, из которой сервер берёт сводную таблицу для каталога.
   Разметка сводки должна остаться прежней (таблица `class='summary'`).
 - `squad` — боевая карточка: JSON, который готовит
@@ -149,13 +153,20 @@ python -m scripts.render_combat_cards               # посчитать все
 собрать только выбранные папки. Скрипт кладёт `combat_cards.json` в корень
 проекта. Сервер перечитывает его по mtime/размеру, перезапуск не нужен.
 
+Для Ли Юэ — отдельные карточки и ростеры:
+
+```powershell
+python -m scripts.liyue.render_liyue_combat_cards   # liyue_combat_cards.json
+python -m scripts.liyue.render_liyue_rosters        # liyue_html/ростеры ли юэ.html
+```
+
 ## Конструктор
 
 Конструктору нужен Python-воркер из проекта `gi_damage`:
 
 ```powershell
 # терминал 1, из каталога gi_damage_project
-python -m scripts.constructor_server
+python -m scripts.constructor_server --cards combat_cards.json liyue_combat_cards.json
 ```
 
 По умолчанию он слушает `127.0.0.1:8091`; адрес задаётся в `content.json`
