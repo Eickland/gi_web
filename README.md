@@ -17,7 +17,7 @@
   - **Конструктор** — выбор созвездий, оружия, наборов артефактов и пресетов
     сабстатов для готового состава; карточка считается Python-воркером;
   - **Ростеры**, **Инвестиции** — готовые страницы проекта;
-  - **На косте** — страницы `инвест-N.html` подхватываются автоматически.
+  - **На косте** — страницы `results/star_teams/инвест-N.html` подхватываются автоматически.
 - Фильтр по персонажам: включить (в отряде должен быть) и исключить
   (в отряде не должно быть). Состояние живёт в URL: `?inc=Одетта&exc=Алеша`,
   ссылку можно переслать. В боевой карточке тот же фильтр сужает выпадающий
@@ -52,9 +52,9 @@ go run . -content "C:\Users\Kirill\gi_damage_project"
 
 Открыть <http://127.0.0.1:8080>.
 
-Без `-content` сервер ищет файлы в `./content`. В каталоге контента должны
-лежать страницы, на которые ссылается `content.json`, — имена с пробелами и
-кириллицей допустимы.
+Без `-content` сервер ищет файлы в `./content`. Для текущего проекта укажите
+корень `gi_damage_project`: `content.json` теперь ссылается на файлы в
+`results/...` относительно него. Имена с пробелами и кириллицей допустимы.
 
 ## Конфиг
 
@@ -75,14 +75,14 @@ go run . -content "C:\Users\Kirill\gi_damage_project"
           "id": "baseline",        // URL: /g/stellar/baseline
           "title": "Базовая линия",
           "kind": "baseline",      // baseline | page | costs | squad | constructor
-          "file": "звездные команды v3.html",
+          "file": "results/star_teams/звездные команды.html",
           "lead": "…"
         },
         {
           "id": "cost",
           "title": "На косте",
           "kind": "costs",
-          "glob": "инвест-*.html", // номер коста берётся из имени файла
+          "glob": "results/star_teams/инвест-*.html", // номер коста берётся из имени файла
           "lead": "…"
         }
       ]
@@ -98,15 +98,15 @@ go run . -content "C:\Users\Kirill\gi_damage_project"
   Разметка сводки должна остаться прежней (таблица `class='summary'`).
 - `squad` — боевая карточка: JSON, который готовит
   `python -m scripts.render_combat_cards` в проекте `gi_damage` (по умолчанию
-  `combat_cards.json`). Сервер показывает один отряд из файла, остальные —
-  в выпадающем списке.
+  `results/star_teams/star_teams_combat_cards.json`). Сервер показывает один
+  отряд из файла, остальные — в выпадающем списке.
 - `constructor` — конструктор отряда. Готового HTML-файла нет: страница
   получает каталог и карточку у Python-воркера по адресу `site.worker`
   (по умолчанию `http://127.0.0.1:8091`).
 - `page` — обычная готовая страница: сервер показывает карточку с фактами и
   кнопкой «Открыть страницу».
 - `costs` — список страниц коста. `glob` раскрывается при запуске: положите
-  `инвест-5.html` в каталог контента и перезапустите сервер.
+  `results/star_teams/инвест-5.html` в каталог контента и перезапустите сервер.
 
 Пути к файлам в конфиге — относительно каталога контента; можно указывать и
 абсолютные. Выход за каталог через `..` запрещён.
@@ -150,14 +150,15 @@ python -m scripts.render_combat_cards               # посчитать все
 ```
 
 По умолчанию в скрипте перечислены все звёздные отряды; `--team` позволяет
-собрать только выбранные папки. Скрипт кладёт `combat_cards.json` в корень
-проекта. Сервер перечитывает его по mtime/размеру, перезапуск не нужен.
+собрать только выбранные папки. Скрипт кладёт
+`results/star_teams/star_teams_combat_cards.json`. Сервер перечитывает его
+по mtime/размеру, перезапуск не нужен.
 
 Для Ли Юэ — отдельные карточки и ростеры:
 
 ```powershell
-python -m scripts.liyue.render_liyue_combat_cards   # liyue_combat_cards.json
-python -m scripts.liyue.render_liyue_rosters        # liyue_html/ростеры ли юэ.html
+python -m scripts.liyue.render_liyue_combat_cards   # results/liyue/liyue_combat_cards.json
+python -m scripts.liyue.render_liyue_rosters        # results/liyue/ростеры ли юэ.html
 ```
 
 ## Конструктор
@@ -166,7 +167,7 @@ python -m scripts.liyue.render_liyue_rosters        # liyue_html/ростеры 
 
 ```powershell
 # терминал 1, из каталога gi_damage_project
-python -m scripts.constructor_server --cards combat_cards.json liyue_combat_cards.json
+python -m scripts.constructor_server --cards results/star_teams/star_teams_combat_cards.json results/liyue/liyue_combat_cards.json
 ```
 
 По умолчанию он слушает `127.0.0.1:8091`; адрес задаётся в `content.json`
@@ -195,8 +196,9 @@ docker compose up -d
 Grafana; дашборд доступен по `/grafana/` после логина.
 
 `compose.yaml` слушает `127.0.0.1:8090`, чтобы не задеть уже работающие
-контейнеры, и монтирует `content.json` и `content/` только на чтение. Домен
-вешайте на этот порт через reverse proxy (Caddy подхватит HTTPS сам):
+контейнеры, и монтирует `content.json` и `../gi_damage_project/` только на
+чтение. Домен вешайте на этот порт через reverse proxy (Caddy подхватит
+HTTPS сам):
 
 ```caddyfile
 teams.example.com {

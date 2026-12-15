@@ -16,14 +16,14 @@
           "id": "baseline",
           "title": "Базовая линия",
           "kind": "baseline",
-          "file": "звездные команды.html",
+          "file": "results/star_teams/звездные команды.html",
           "lead": "Каждый отряд в бесплатной сборке: без сигнатурного оружия и созвездий. DPS, ротация и полные карточки."
         },
         {
           "id": "combat",
           "title": "Боевая карточка",
           "kind": "squad",
-          "file": "combat_cards.json",
+          "file": "results/star_teams/star_teams_combat_cards.json",
           "lead": "Один отряд крупно: все статы каждого персонажа в окне с максимумом баффов и полезные сабстаты артефактов."
         },
         {
@@ -36,21 +36,21 @@
           "id": "rosters",
           "title": "Ростеры",
           "kind": "page",
-          "file": "ростеры звездных команд.html",
+          "file": "results/star_teams/ростеры звездных команд.html",
           "lead": "Что даёт замена оружия, созвездий и артефактов — с процентом от базы отряда."
         },
         {
           "id": "invest",
           "title": "Инвестиции",
           "kind": "page",
-          "file": "инвест звездных команд.html",
+          "file": "results/star_teams/инвест звездных команд.html",
           "lead": "Порядок покупок до 12 коста: что докупить на каждом шаге и сколько это даёт."
         },
         {
           "id": "cost",
           "title": "На косте",
           "kind": "costs",
-          "glob": "инвест-*.html",
+          "glob": "results/star_teams/инвест-*.html",
           "lead": "Лучший состав каждого отряда на выбранном уровне инвестиций."
         }
       ]
@@ -66,14 +66,14 @@
           "id": "baseline",
           "title": "Базовая линия",
           "kind": "baseline",
-          "file": "liyue_html/liyue_teams.html",
+          "file": "results/liyue/liyue_teams.html",
           "lead": "Базовые отряды Ли Юэ: DPS, ротация и полные карточки."
         },
         {
           "id": "combat",
           "title": "Боевая карточка",
           "kind": "squad",
-          "file": "liyue_combat_cards.json",
+          "file": "results/liyue/liyue_combat_cards.json",
           "lead": "Один отряд крупно: статы каждого персонажа в окне с максимумом баффов и полезные сабстаты артефактов."
         },
         {
@@ -86,7 +86,7 @@
           "id": "rosters",
           "title": "Ростеры",
           "kind": "page",
-          "file": "liyue_html/ростеры ли юэ.html",
+          "file": "results/liyue/ростеры ли юэ.html",
           "lead": "Что даёт замена оружия, созвездий и артефактов — с процентом от базы отряда."
         },
         {
@@ -94,7 +94,7 @@
           "title": "Инвестиции",
           "kind": "page",
           "status": "soon",
-          "file": "инвест ли юэ.html",
+          "file": "results/liyue/инвест ли юэ.html",
           "lead": "Порядок покупок до 12 коста: что докупить на каждом шаге и сколько это даёт."
         },
         {
@@ -102,7 +102,7 @@
           "title": "На косте",
           "kind": "costs",
           "status": "soon",
-          "glob": "инвест-лиюэ-*.html",
+          "glob": "results/liyue/инвест-лиюэ-*.html",
           "lead": "Лучший состав каждого отряда на выбранном уровне инвестиций."
         }
       ]

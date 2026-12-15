@@ -10,7 +10,7 @@ services:
       GIWEB_WORKER: http://constructor:8091
     volumes:
       - ./content.json:/srv/content.json:ro
-      - ./content:/srv/content:ro
+      - ../gi_damage_project:/srv/content:ro
     depends_on:
       constructor:
         condition: service_healthy
@@ -32,8 +32,8 @@ services:
     environment:
       TZ: Europe/Moscow
     volumes:
-      - ../gi_damage_project/combat_cards.json:/srv/combat_cards.json:ro
-      - ../gi_damage_project/liyue_combat_cards.json:/srv/liyue_combat_cards.json:ro
+      - ../gi_damage_project/results/star_teams/star_teams_combat_cards.json:/srv/results/star_teams/star_teams_combat_cards.json:ro
+      - ../gi_damage_project/results/liyue/liyue_combat_cards.json:/srv/results/liyue/liyue_combat_cards.json:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8091/health')"]
       interval: 30s

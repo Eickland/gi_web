@@ -66,8 +66,8 @@ services:
       - --memory-mb
       - "768"
       - --cards
-      - combat_cards.json
-      - liyue_combat_cards.json
+      - results/star_teams/star_teams_combat_cards.json
+      - results/liyue/liyue_combat_cards.json
     environment:
       TZ: Europe/Moscow
       PYTHONUNBUFFERED: "1"
@@ -77,8 +77,8 @@ services:
       OPENBLAS_NUM_THREADS: "1"
     volumes:
       # Карточки можно обновлять без пересборки образа.
-      - ../gi_damage_project/combat_cards.json:/srv/combat_cards.json:ro
-      - ../gi_damage_project/liyue_combat_cards.json:/srv/liyue_combat_cards.json:ro
+      - ../gi_damage_project/results/star_teams/star_teams_combat_cards.json:/srv/results/star_teams/star_teams_combat_cards.json:ro
+      - ../gi_damage_project/results/liyue/liyue_combat_cards.json:/srv/results/liyue/liyue_combat_cards.json:ro
     expose:
       - "8091"
     read_only: true

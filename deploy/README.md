@@ -13,8 +13,9 @@
 /opt/gi/gi_damage_project
 ```
 
-`gi_damage_project/combat_cards.json` — уже собранные карточки (сейчас 391
-отряд). Если его пересобирали локально, загрузите новый файл.
+`gi_damage_project/results/star_teams/star_teams_combat_cards.json` — уже
+собранные карточки (сейчас 391 отряд). Если его пересобирали локально,
+загрузите новый файл.
 
 ## 2. Запуск
 
@@ -114,7 +115,8 @@ nginx из `/var/log/nginx`. Если не нужны логи, уберите `
 ```bash
 # локально
 python -m scripts.render_combat_cards
-# на VPS: заменить combat_cards.json и перечитать список отрядов
+# на VPS: заменить results/star_teams/star_teams_combat_cards.json
+# и перечитать список отрядов
 cd /opt/gi/gi_web
 docker compose -f compose.vps.yaml restart constructor
 ```
