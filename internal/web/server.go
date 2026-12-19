@@ -76,6 +76,11 @@ func New(cfg *Config, contentRoot string, logger *log.Logger) (*Server, error) {
 		return nil, err
 	}
 	s.static = http.FileServer(http.FS(sub))
+	if path := strings.TrimSpace(os.Getenv("GIWEB_METRICS_FILE")); path != "" {
+		if err := s.metrics.enablePersistence(path, logger); err != nil {
+			s.logger.Printf("метрики: не удалось загрузить %s: %v", path, err)
+		}
+	}
 	s.routes()
 	s.logStartup()
 	return s, nil
@@ -97,6 +102,7 @@ func loadTemplates() (map[string]*template.Template, error) {
 	for _, name := range pages {
 		t, err := template.New("base").Funcs(funcs).ParseFS(ui,
 			"ui/templates/base.html", "ui/templates/battlecard.html",
+			"ui/templates/shortcard.html",
 			"ui/templates/"+name+".html")
 		if err != nil {
 			return nil, fmt.Errorf("шаблон %s: %w", name, err)
@@ -136,6 +142,13 @@ func (s *Server) Handler() http.Handler {
 	h = s.accessLog(h)
 	h = s.recoverPanic(h)
 	return h
+}
+
+// Close сохраняет состояние метрик и останавливает фоновую запись.
+func (s *Server) Close() {
+	if s.metrics != nil {
+		s.metrics.Close()
+	}
 }
 
 func (s *Server) recoverPanic(next http.Handler) http.Handler {

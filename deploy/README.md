@@ -86,6 +86,12 @@ SHA-256-хеш. Метрики конструктора: `constructor_requests_t
 `constructor_compute_duration_seconds`, `constructor_cache_hits_total`,
 `constructor_teams`.
 
+Счётчики посещений и хеши уникальных IP сохраняются в named volume
+`giweb-state` (файл `/var/lib/giweb/metrics.json`, переменная
+`GIWEB_METRICS_FILE`) и переживают пересборку/пересоздание контейнера
+`giweb`. Исходные IP-адреса в файл не записываются. Счётчики HTTP-запросов
+и задержек остаются в памяти и после рестарта начинаются заново.
+
 Promtail читает Docker-логи через `/var/run/docker.sock` и access-логи
 nginx из `/var/log/nginx`. Если не нужны логи, уберите `promtail` и `loki`
 из compose и панель логов из дашборда.

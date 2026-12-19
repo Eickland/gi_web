@@ -1,0 +1,76 @@
+{{define "shortcard"}}
+<section class="short-card" id="constructor-summary-card" aria-labelledby="constructor-summary-title">
+  <h2 class="short-card-title" id="constructor-summary-title">{{.Name}}</h2>
+  <div class="short-card-body">
+    <div class="short-card-units">
+      {{- range $c := .Characters}}
+      <div class="short-card-unit" data-element="{{$c.Element}}">
+        <div class="short-card-ic short-card-portrait">
+          {{- if $c.Portrait}}
+          <img src="{{$c.Portrait}}" alt="{{$c.Name}}" title="{{$c.Name}}" width="64" height="64" loading="lazy">
+          {{- else}}
+          <span class="short-card-initials">{{$c.Initials}}</span>
+          {{- end}}
+          <span class="short-card-badge short-card-badge-c">C{{$c.Constellation}}</span>
+        </div>
+        <div class="short-card-ic short-card-weapon">
+          {{- if $c.WeaponIcon}}
+          <img src="{{$c.WeaponIcon}}" alt="{{$c.Weapon}}" title="{{$c.Weapon}}" width="48" height="48" loading="lazy">
+          {{- else}}
+          <span class="short-card-missing">—</span>
+          {{- end}}
+          {{- if $c.Refinement}}
+          <span class="short-card-badge short-card-badge-r">R{{$c.Refinement}}</span>
+          {{- end}}
+        </div>
+        <div class="short-card-arts{{if gt (len $c.Artifacts) 1}} two{{end}}">
+          {{- range $i, $artifact := $c.Artifacts}}
+          <div class="short-card-ic short-card-art">
+            {{- $icon := index $c.ArtifactIcons $i}}
+            {{- if $icon}}
+            <img src="{{$icon}}" alt="{{$artifact}}" title="{{$artifact}}" width="48" height="48" loading="lazy">
+            {{- else}}
+            <span class="short-card-missing">—</span>
+            {{- end}}
+          </div>
+          {{- end}}
+        </div>
+        <div class="short-card-wname">{{$c.Weapon}}</div>
+        <div class="short-card-aname">{{join $c.Artifacts " + "}}</div>
+      </div>
+      {{- end}}
+    </div>
+    <div class="short-card-mid">
+      <table class="short-card-table">
+        <thead><tr><th>Отряд</th><th>Урон</th><th>Доля</th><th>Поле</th></tr></thead>
+        <tbody>
+          {{- range $c := .Characters}}
+          <tr>
+            <td class="n">{{$c.Name}}</td>
+            <td class="num">{{numf $c.Damage}}</td>
+            <td class="num">{{pct $c.Share}}<i style="width:{{pct $c.Share}}"></i></td>
+            <td class="num">{{num1 $c.Time}} с</td>
+          </tr>
+          {{- end}}
+        </tbody>
+      </table>
+      <div class="short-card-total">
+        <div><span>DPR</span><b>{{numf .DPR}}</b></div>
+        <div><span>Ротация</span><b>{{num1 .RotationTime}} с</b></div>
+        <div><span>DPS</span><b>{{numf .DPS}}</b></div>
+      </div>
+    </div>
+    <aside class="short-card-info">
+      <h3>Крупнейшие источники</h3>
+      <ul class="short-card-top">
+        {{- range .TopSources}}
+        <li><span>{{.Name}}</span><b>{{numf .Damage}}</b></li>
+        {{- end}}
+      </ul>
+    </aside>
+  </div>
+  {{- if .Rotation}}
+  <p class="short-card-rot">{{.Rotation}}</p>
+  {{- end}}
+</section>
+{{end}}

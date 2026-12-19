@@ -14,7 +14,7 @@
   var select = document.getElementById("constructor-team");
   var counter = document.getElementById("constructor-count");
   var empty = document.getElementById("constructor-empty");
-  var card = document.getElementById("battle-card");
+  var result = document.getElementById("constructor-result");
   if (!dataNode || !panel || !form || !select) return;
 
   var chars;
@@ -220,7 +220,7 @@
     if (!visible.length) {
       form.hidden = true;
       select.disabled = true;
-      if (card) card.hidden = true;
+      if (result) result.hidden = true;
       if (empty) empty.hidden = false;
       setCount("0 из " + total);
       writeURL();
@@ -230,7 +230,7 @@
     form.hidden = false;
     select.disabled = false;
     if (empty) empty.hidden = true;
-    if (card) card.hidden = false;
+    if (result) result.hidden = false;
 
     var current = select.options[select.selectedIndex];
     if (!current || current.disabled) {

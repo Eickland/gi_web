@@ -3,9 +3,14 @@ package web
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
+	"errors"
 	"fmt"
+	"log"
 	"net"
 	"net/http"
+	"os"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -32,12 +37,37 @@ type metrics struct {
 	buckets      []float64
 	bucketCounts []int64
 
+	// Сохраняются только счётчики посещений и хеши IP. Requests и latency
+	// намеренно сбрасываются при рестарте: Prometheus работает с ними через
+	// rate/increase и сам учитывает сброс counter'а.
+	path      string
+	logger    *log.Logger
+	dirty     bool
+	saveEvery time.Duration
+	stopCh    chan struct{}
+	doneCh    chan struct{}
+	closeOnce sync.Once
+	saveMu    sync.Mutex
+
 	started time.Time
 }
 
 type requestKey struct {
 	method string
 	status int
+}
+
+const metricsStateVersion = 1
+
+// metricsState — формат файла состояния. В файле только SHA-256-хеши,
+// исходные IP-адреса никуда не записываются.
+type metricsState struct {
+	Version   int              `json:"version"`
+	Visits    int64            `json:"visits"`
+	UniqueAll []string         `json:"unique_all"`
+	UniqueDay map[string]int64 `json:"unique_day"`
+	Today     string           `json:"today"`
+	TodayIPs  []string         `json:"today_ips"`
 }
 
 func newMetrics() *metrics {
@@ -51,6 +81,201 @@ func newMetrics() *metrics {
 		bucketCounts: make([]int64, 12),
 		started:      time.Now(),
 	}
+}
+
+// enablePersistence загружает сохранённое состояние и запускает фоновую
+// запись. Ошибка загрузки возвращается, но запись всё равно включается:
+// следующий удачный flush перезапишет повреждённый файл.
+func (m *metrics) enablePersistence(path string, logger *log.Logger) error {
+	path = strings.TrimSpace(path)
+	if path == "" {
+		return nil
+	}
+	m.mu.Lock()
+	m.path = path
+	m.logger = logger
+	m.saveEvery = 2 * time.Second
+	m.mu.Unlock()
+
+	loadErr := m.load(path)
+
+	m.stopCh = make(chan struct{})
+	m.doneCh = make(chan struct{})
+	go m.saveLoop()
+	return loadErr
+}
+
+func (m *metrics) load(path string) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil
+		}
+		return err
+	}
+	var state metricsState
+	if err := json.Unmarshal(data, &state); err != nil {
+		return err
+	}
+	if state.Version != metricsStateVersion {
+		return fmt.Errorf("неизвестная версия файла метрик: %d", state.Version)
+	}
+	if state.Visits < 0 {
+		return fmt.Errorf("отрицательное число посещений: %d", state.Visits)
+	}
+	uniqueAll := make(map[string]struct{}, len(state.UniqueAll))
+	for _, hash := range state.UniqueAll {
+		if hash != "" {
+			uniqueAll[hash] = struct{}{}
+		}
+	}
+	uniqueDay := make(map[string]int64, len(state.UniqueDay))
+	for day, count := range state.UniqueDay {
+		if day != "" && count > 0 {
+			uniqueDay[day] = count
+		}
+	}
+	today := time.Now().Format("2006-01-02")
+	todayIPs := make(map[string]struct{})
+	if state.Today == today {
+		for _, hash := range state.TodayIPs {
+			if hash != "" {
+				todayIPs[hash] = struct{}{}
+			}
+		}
+		if count := int64(len(todayIPs)); count > uniqueDay[today] {
+			uniqueDay[today] = count
+		}
+	}
+
+	m.mu.Lock()
+	m.visits = state.Visits
+	m.uniqueAll = uniqueAll
+	m.uniqueDay = uniqueDay
+	m.today = today
+	m.todayIPs = todayIPs
+	m.dirty = false
+	m.mu.Unlock()
+	return nil
+}
+
+func (m *metrics) snapshotLocked() metricsState {
+	state := metricsState{
+		Version:   metricsStateVersion,
+		Visits:    m.visits,
+		UniqueAll: make([]string, 0, len(m.uniqueAll)),
+		UniqueDay: make(map[string]int64, len(m.uniqueDay)),
+		Today:     m.today,
+		TodayIPs:  make([]string, 0, len(m.todayIPs)),
+	}
+	for hash := range m.uniqueAll {
+		state.UniqueAll = append(state.UniqueAll, hash)
+	}
+	for day, count := range m.uniqueDay {
+		state.UniqueDay[day] = count
+	}
+	for hash := range m.todayIPs {
+		state.TodayIPs = append(state.TodayIPs, hash)
+	}
+	sort.Strings(state.UniqueAll)
+	sort.Strings(state.TodayIPs)
+	return state
+}
+
+func (m *metrics) flush() error {
+	m.saveMu.Lock()
+	defer m.saveMu.Unlock()
+
+	m.mu.Lock()
+	if m.path == "" || !m.dirty {
+		m.mu.Unlock()
+		return nil
+	}
+	path := m.path
+	state := m.snapshotLocked()
+	m.dirty = false
+	m.mu.Unlock()
+
+	data, err := json.Marshal(state)
+	if err == nil {
+		err = writeMetricsFile(path, data)
+	}
+	if err != nil {
+		m.mu.Lock()
+		m.dirty = true
+		m.mu.Unlock()
+	}
+	return err
+}
+
+func writeMetricsFile(path string, data []byte) error {
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(dir, ".giweb-metrics-*.tmp")
+	if err != nil {
+		return err
+	}
+	name := tmp.Name()
+	cleanup := func() { _ = os.Remove(name) }
+	if _, err := tmp.Write(data); err != nil {
+		_ = tmp.Close()
+		cleanup()
+		return err
+	}
+	if err := tmp.Sync(); err != nil {
+		_ = tmp.Close()
+		cleanup()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		cleanup()
+		return err
+	}
+	if err := os.Rename(name, path); err != nil {
+		cleanup()
+		return err
+	}
+	return nil
+}
+
+func (m *metrics) saveLoop() {
+	defer close(m.doneCh)
+	ticker := time.NewTicker(m.saveEvery)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ticker.C:
+			if err := m.flush(); err != nil {
+				m.logf("метрики: не удалось сохранить состояние: %v", err)
+			}
+		case <-m.stopCh:
+			return
+		}
+	}
+}
+
+func (m *metrics) logf(format string, args ...any) {
+	m.mu.Lock()
+	logger := m.logger
+	m.mu.Unlock()
+	if logger != nil {
+		logger.Printf(format, args...)
+	}
+}
+
+// Close останавливает фоновую запись и сохраняет последнее состояние.
+func (m *metrics) Close() {
+	m.closeOnce.Do(func() {
+		if m.stopCh != nil {
+			close(m.stopCh)
+			<-m.doneCh
+		}
+		if err := m.flush(); err != nil {
+			m.logf("метрики: не удалось сохранить состояние при остановке: %v", err)
+		}
+	})
 }
 
 func (m *metrics) observe(r *http.Request, status int, took time.Duration) {
@@ -82,6 +307,7 @@ func (m *metrics) observe(r *http.Request, status int, took time.Duration) {
 
 	m.visits++
 	m.pages[metricPath(path)]++
+	m.dirty = true
 
 	ip := clientIP(r)
 	if ip == "" {

@@ -43,6 +43,7 @@ func main() {
 	if err != nil {
 		logger.Fatalf("не удалось поднять сервер: %v", err)
 	}
+	defer srv.Close()
 
 	httpSrv := &http.Server{
 		Addr:              *addr,

@@ -8,7 +8,9 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/giweb .
 FROM alpine:3.21
 
 RUN apk add --no-cache tzdata ca-certificates \
-    && adduser -D -H -u 10001 giweb
+    && adduser -D -H -u 10001 giweb \
+    && mkdir -p /var/lib/giweb \
+    && chown giweb:giweb /var/lib/giweb
 
 ENV TZ=Europe/Moscow
 WORKDIR /srv

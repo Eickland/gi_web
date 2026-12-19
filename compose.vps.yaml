@@ -14,9 +14,11 @@ services:
     environment:
       TZ: Europe/Moscow
       GIWEB_WORKER: http://constructor:8091
+      GIWEB_METRICS_FILE: /var/lib/giweb/metrics.json
     volumes:
       - ./content.json:/srv/content.json:ro
       - ../gi_damage_project:/srv/content:ro
+      - giweb-state:/var/lib/giweb
     depends_on:
       constructor:
         condition: service_healthy
@@ -222,3 +224,4 @@ volumes:
   loki-data:
   grafana-data:
   promtail-data:
+  giweb-state:

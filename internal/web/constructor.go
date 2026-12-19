@@ -154,8 +154,42 @@ type constructorRequest struct {
 }
 
 type constructorResult struct {
-	Card     *CombatTeam `json:"card"`
-	Warnings []string    `json:"warnings"`
+	Summary  *ConstructorSummary `json:"summary"`
+	Card     *CombatTeam         `json:"card"`
+	Warnings []string            `json:"warnings"`
+}
+
+// ConstructorSummary — краткая («обычная») карточка для конструктора.
+type ConstructorSummary struct {
+	Name         string                     `json:"name"`
+	DPS          float64                    `json:"dps"`
+	DPR          float64                    `json:"dpr"`
+	RotationTime float64                    `json:"rotation_time"`
+	Rotation     string                     `json:"rotation"`
+	Characters   []*ConstructorSummaryChar  `json:"characters"`
+	TopSources   []ConstructorSummarySource `json:"top_sources"`
+}
+
+type ConstructorSummaryChar struct {
+	Name          string         `json:"name"`
+	Element       string         `json:"element"`
+	ElementLabel  string         `json:"element_label"`
+	Initials      string         `json:"initials"`
+	Constellation int            `json:"constellation"`
+	Weapon        string         `json:"weapon"`
+	Refinement    int            `json:"refinement"`
+	WeaponIcon    template.URL   `json:"weapon_icon"`
+	Artifacts     []string       `json:"artifacts"`
+	ArtifactIcons []template.URL `json:"artifact_icons"`
+	Portrait      template.URL   `json:"portrait"`
+	Damage        float64        `json:"damage"`
+	Share         float64        `json:"share"`
+	Time          float64        `json:"time"`
+}
+
+type ConstructorSummarySource struct {
+	Name   string  `json:"name"`
+	Damage float64 `json:"damage"`
 }
 
 // ---- страница -------------------------------------------------------------- //
@@ -165,6 +199,7 @@ type constructorView struct {
 	SelectedTeam string
 	CountLabel   string
 	Team         *ConstructorTeam
+	Summary      *ConstructorSummary
 	Card         *CombatTeam
 	Warnings     []string
 	Error        string
@@ -245,6 +280,7 @@ func (s *Server) renderConstructor(w http.ResponseWriter, r *http.Request, g *Gr
 		s.logger.Printf("конструктор %s/%s: карточка: %v", g.ID, d.ID, err)
 		view.Error = err.Error()
 	} else {
+		view.Summary = result.Summary
 		view.Card = result.Card
 		view.Warnings = result.Warnings
 	}

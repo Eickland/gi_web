@@ -178,6 +178,37 @@ func TestConstructorFilterMarkup(t *testing.T) {
 	}
 }
 
+func TestConstructorShowsSummaryAndCollapsedDetails(t *testing.T) {
+	s := newConstructorServer(t)
+	rr := do(s, http.MethodGet, "/g/stellar/constructor", nil)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("код %d", rr.Code)
+	}
+	body := rr.Body.String()
+	summary := strings.Index(body, `id="constructor-summary-card"`)
+	details := strings.Index(body, `id="constructor-details"`)
+	battle := strings.Index(body, `id="battle-card"`)
+	if summary < 0 || details < 0 || battle < 0 {
+		t.Fatalf("нет карточек в разметке: summary=%d details=%d battle=%d",
+			summary, details, battle)
+	}
+	if !(summary < details && details < battle) {
+		t.Errorf("порядок карточек неверный: summary=%d details=%d battle=%d",
+			summary, details, battle)
+	}
+	for _, want := range []string{
+		"Карточка отряда", "constructor-summary-title",
+		"Тестовая ротация", "Крупнейшие источники", "Удар",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("в обычной карточке нет %q", want)
+		}
+	}
+	if strings.Contains(body, `id="constructor-details" open`) {
+		t.Error("подробная карточка должна быть свёрнута по умолчанию")
+	}
+}
+
 func newConstructorServer(t *testing.T) *Server {
 	t.Helper()
 	worker := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -209,6 +240,7 @@ func newConstructorServer(t *testing.T) *Server {
 			}
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"card":     constructorTestCard(title),
+				"summary":  constructorTestSummary(title),
 				"warnings": []string{},
 			})
 		default:
@@ -285,6 +317,26 @@ func constructorTestCard(name string) map[string]any {
 					"label": "Крит", "count": 3, "useful": true,
 				}},
 			},
+		}},
+	}
+}
+
+func constructorTestSummary(name string) map[string]any {
+	return map[string]any{
+		"name": name, "dps": 12345.0, "dpr": 67890.0,
+		"rotation_time": 5.5, "rotation": "Тестовая ротация",
+		"characters": []any{map[string]any{
+			"name": "Тестовый боец", "element": "electro",
+			"element_label": "Электро", "initials": "Те",
+			"constellation": 0, "weapon": "Меч", "refinement": 1,
+			"weapon_icon":    "data:image/png;base64,AA==",
+			"artifacts":      []string{"Набор"},
+			"artifact_icons": []string{"data:image/png;base64,AA=="},
+			"portrait":       "data:image/png;base64,AA==",
+			"damage":         6000.0, "share": 0.5, "time": 3.0,
+		}},
+		"top_sources": []any{map[string]any{
+			"name": "Удар", "damage": 5000.0,
 		}},
 	}
 }

@@ -85,9 +85,22 @@
   </div>
   {{end}}
 
-  {{with .Card}}
-  <h2 class="h2 constructor-result">Боевая карточка</h2>
-  {{template "battlecard" .}}
+  {{if or .Summary .Card}}
+  <div id="constructor-result">
+    {{if .Summary}}
+    <h2 class="h2 constructor-result">Карточка отряда</h2>
+    {{template "shortcard" .Summary}}
+    {{if .Card}}
+    <details class="constructor-details" id="constructor-details">
+      <summary class="btn ghost constructor-details-toggle">Боевая карточка: подробности</summary>
+      {{template "battlecard" .Card}}
+    </details>
+    {{end}}
+    {{else}}
+    <h2 class="h2 constructor-result">Боевая карточка</h2>
+    {{template "battlecard" .Card}}
+    {{end}}
+  </div>
   {{end}}
   <script type="application/json" id="constructor-chars-data">{{.CharsJSON}}</script>
   {{end}}
