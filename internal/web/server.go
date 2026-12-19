@@ -2,6 +2,8 @@ package web
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"html/template"
 	"io"
@@ -97,12 +99,12 @@ func loadTemplates() (map[string]*template.Template, error) {
 		"size":   formatSize,
 		"date":   formatTime,
 		"join":   strings.Join,
+		"asset":  assetURL,
 	}
 	out := map[string]*template.Template{}
 	for _, name := range pages {
 		t, err := template.New("base").Funcs(funcs).ParseFS(ui,
 			"ui/templates/base.html", "ui/templates/battlecard.html",
-			"ui/templates/shortcard.html",
 			"ui/templates/"+name+".html")
 		if err != nil {
 			return nil, fmt.Errorf("шаблон %s: %w", name, err)
@@ -110,6 +112,17 @@ func loadTemplates() (map[string]*template.Template, error) {
 		out[name] = t
 	}
 	return out, nil
+}
+
+// assetURL добавляет к статическому файлу хеш содержимого. После пересборки
+// сайта браузер получает новый URL и не использует старый CSS/JS из кеша.
+func assetURL(name string) string {
+	data, err := fs.ReadFile(ui, "ui/static/"+name)
+	if err != nil {
+		return "/static/" + name
+	}
+	sum := sha256.Sum256(data)
+	return "/static/" + name + "?v=" + hex.EncodeToString(sum[:6])
 }
 
 func (s *Server) routes() {

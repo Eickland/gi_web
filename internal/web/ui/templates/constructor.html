@@ -85,11 +85,12 @@
   </div>
   {{end}}
 
-  {{if or .Summary .Card}}
+  {{if or .SummaryHTML .Card}}
   <div id="constructor-result">
-    {{if .Summary}}
+    {{if .SummaryHTML}}
+    <style>{{.SummaryCSS}}</style>
     <h2 class="h2 constructor-result">Карточка отряда</h2>
-    {{template "shortcard" .Summary}}
+    <div class="constructor-summary">{{.SummaryHTML}}</div>
     {{if .Card}}
     <details class="constructor-details" id="constructor-details">
       <summary class="btn ghost constructor-details-toggle">Боевая карточка: подробности</summary>
@@ -105,5 +106,5 @@
   <script type="application/json" id="constructor-chars-data">{{.CharsJSON}}</script>
   {{end}}
 </section>
-<script src="/static/constructor.js" defer></script>
+<script src="{{asset "constructor.js"}}" defer></script>
 {{end}}

@@ -49,6 +49,18 @@ func TestHome(t *testing.T) {
 	}
 }
 
+func TestStaticAssetsAreVersioned(t *testing.T) {
+	s := newTestServer(t)
+	body := do(s, http.MethodGet, "/", nil).Body.String()
+	for _, want := range []string{
+		"/static/app.css?v=", "/static/app.js?v=",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("нет версии статического файла %q", want)
+		}
+	}
+}
+
 func TestBaselineCatalog(t *testing.T) {
 	s := newTestServer(t)
 	rr := do(s, http.MethodGet, "/g/stellar", nil)
@@ -185,7 +197,7 @@ func TestConstructorShowsSummaryAndCollapsedDetails(t *testing.T) {
 		t.Fatalf("код %d", rr.Code)
 	}
 	body := rr.Body.String()
-	summary := strings.Index(body, `id="constructor-summary-card"`)
+	summary := strings.Index(body, `class="constructor-summary"`)
 	details := strings.Index(body, `id="constructor-details"`)
 	battle := strings.Index(body, `id="battle-card"`)
 	if summary < 0 || details < 0 || battle < 0 {
@@ -197,8 +209,9 @@ func TestConstructorShowsSummaryAndCollapsedDetails(t *testing.T) {
 			summary, details, battle)
 	}
 	for _, want := range []string{
-		"Карточка отряда", "constructor-summary-title",
+		"Карточка отряда", "constructor-summary",
 		"Тестовая ротация", "Крупнейшие источники", "Удар",
+		".constructor-summary .card",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("в обычной карточке нет %q", want)
@@ -239,9 +252,10 @@ func newConstructorServer(t *testing.T) *Server {
 				title = "Отряд Альфа C2"
 			}
 			_ = json.NewEncoder(w).Encode(map[string]any{
-				"card":     constructorTestCard(title),
-				"summary":  constructorTestSummary(title),
-				"warnings": []string{},
+				"card":         constructorTestCard(title),
+				"summary_html": constructorTestSummaryHTML(title),
+				"summary_css":  ".constructor-summary .card { background: #17181d; }",
+				"warnings":     []string{},
 			})
 		default:
 			http.NotFound(w, r)
@@ -321,24 +335,13 @@ func constructorTestCard(name string) map[string]any {
 	}
 }
 
-func constructorTestSummary(name string) map[string]any {
-	return map[string]any{
-		"name": name, "dps": 12345.0, "dpr": 67890.0,
-		"rotation_time": 5.5, "rotation": "Тестовая ротация",
-		"characters": []any{map[string]any{
-			"name": "Тестовый боец", "element": "electro",
-			"element_label": "Электро", "initials": "Те",
-			"constellation": 0, "weapon": "Меч", "refinement": 1,
-			"weapon_icon":    "data:image/png;base64,AA==",
-			"artifacts":      []string{"Набор"},
-			"artifact_icons": []string{"data:image/png;base64,AA=="},
-			"portrait":       "data:image/png;base64,AA==",
-			"damage":         6000.0, "share": 0.5, "time": 3.0,
-		}},
-		"top_sources": []any{map[string]any{
-			"name": "Удар", "damage": 5000.0,
-		}},
-	}
+func constructorTestSummaryHTML(name string) string {
+	return `<section class="card" data-name="` + name + `">` +
+		`<h2>` + name + `</h2>` +
+		`<p class="rot">Тестовая ротация</p>` +
+		`<aside class="info"><h4>Крупнейшие источники</h4>` +
+		`<ul class="top"><li><span>Удар</span><b>5000</b></li></ul></aside>` +
+		`</section>`
 }
 
 func TestSquadPage(t *testing.T) {
